@@ -1,0 +1,3574 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sistema ASFO - v4 (Refactor completo, file unico)</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --primary:#667eea; --secondary:#764ba2;
+  --success:#28a745; --warning:#ffc107; --danger:#dc3545; --info:#17a2b8;
+  --bg:#f6f7fb; --card:#fff; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb;
+  --r:12px; --shadow:0 10px 30px rgba(0,0,0,.08);
+  --primary-color: var(--primary);
+  --border-radius: var(--r);
+  --transition: all .2s ease;
+  --box-shadow: var(--shadow);
+
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(135deg,var(--primary),var(--secondary));min-height:100vh;color:var(--text)}
+.container{max-width:1600px;margin:18px auto;background:var(--card);border-radius:18px;box-shadow:0 22px 60px rgba(0,0,0,.15);overflow:hidden}
+.header{padding:26px 28px;color:#fff;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;gap:16px;align-items:center}
+.logo{height:72px;width:auto;flex:0 0 auto;filter:drop-shadow(0 6px 12px rgba(0,0,0,.18))}
+.header-text{display:flex;flex-direction:column;gap:4px}
+.subtitle{opacity:.92;font-weight:650}
+.header h1{font-size:28px;line-height:1.1;margin:0}
+.header p{margin-top:6px;opacity:.9}
+.topbar{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(255,255,255,.92);border-bottom:1px solid var(--border);backdrop-filter: blur(6px);position:sticky;top:0;z-index:50}
+.topbar .left,.topbar .right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--border);border-radius:999px;padding:8px 12px;min-width:340px}
+.search input{border:none;outline:none;min-width:240px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:#fff;border:1px solid var(--border);color:var(--muted);font-weight:600}
+.btn{border:none;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center;transition:.15s;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 18px rgba(0,0,0,.12)}
+.btn-primary{color:#fff;background:linear-gradient(45deg,var(--primary),var(--secondary))}
+.btn-success{color:#fff;background:linear-gradient(45deg,var(--success),#20c997)}
+.btn-warning{color:#1f2937;background:linear-gradient(45deg,var(--warning),#fd7e14)}
+.btn-danger{color:#fff;background:linear-gradient(45deg,var(--danger),#e91e63)}
+.btn-info{color:#fff;background:linear-gradient(45deg,var(--info),#6f42c1)}
+.btn-small{padding:7px 10px;border-radius:10px;font-size:12px}
+.tabs{display:flex;gap:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;-webkit-overflow-scrolling:touch;background:#f2f4fb;border-bottom:2px solid rgba(102,126,234,.35)}
+.tab{flex:0 0 auto;padding:14px 18px;font-weight:800;color:#4b5563;cursor:pointer;border-right:1px solid rgba(0,0,0,.06);white-space:nowrap;text-align:center;font-size:14px;line-height:1.1}
+.tab:hover{background:#e9ecfb}
+.tab.active{color:#fff;background:linear-gradient(45deg,var(--primary),var(--secondary))}
+.tab-content{display:none;padding:18px;background:var(--bg)}
+.tab-content.active{display:block}
+.hero{border-radius:16px;padding:16px 18px;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;box-shadow:var(--shadow);margin-bottom:14px}
+.hero .row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hero h2{display:flex;gap:10px;align-items:center;font-size:20px}
+.hero p{opacity:.9;margin-top:6px}
+.grid{display:grid;gap:14px}
+.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1100px){.grid-2,.grid-3{grid-template-columns:1fr}.search{min-width:100%}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.06);padding:14px}
+.card h3{display:flex;gap:10px;align-items:center;color:var(--primary);margin-bottom:10px}
+.muted{color:var(--muted)}
+.form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.form .full{grid-column:1/-1}
+label{font-size:12px;font-weight:800;color:#374151}
+input,select,textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);outline:none;background:#fff}
+textarea{min-height:90px;resize:vertical}
+.tablewrap{border:1px solid var(--border);border-radius:16px;overflow:auto;background:#fff}
+table{width:100%;border-collapse:collapse;min-width:820px}
+th{position:sticky;top:0;background:linear-gradient(45deg,var(--primary),var(--secondary));color:#fff;text-align:left;padding:10px 10px;font-size:12px}
+td{border-bottom:1px solid #eef1f7;padding:10px 10px;font-size:13px}
+tr:hover td{background:#f7f9ff}
+.badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:900}
+.b-success{background:#d4edda;color:#155724}
+.b-warning{background:#fff3cd;color:#856404}
+.b-danger{background:#f8d7da;color:#721c24}
+.b-info{background:#d1ecf1;color:#0c5460}
+.toast-area{position:fixed;right:18px;top:18px;display:flex;flex-direction:column;gap:10px;z-index:9999}
+.toast{min-width:320px;max-width:420px;padding:12px 14px;border-radius:14px;color:#fff;box-shadow:var(--shadow);display:flex;gap:10px;align-items:flex-start;animation:in .18s ease-out}
+.toast .t{font-weight:900}
+.toast .m{opacity:.95;font-weight:600}
+.toast.success{background:var(--success)}
+.toast.warning{background:var(--warning);color:#1f2937}
+.toast.error{background:var(--danger)}
+.toast.info{background:var(--info)}
+@keyframes in{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
+hr{border:none;border-top:1px solid var(--border);margin:10px 0}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:1100px){.kpi{grid-template-columns:repeat(2,1fr)}}
+.kpi .card{padding:14px}
+.kpi .n{font-size:26px;font-weight:1000;color:var(--primary)}
+.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.right-align{justify-content:flex-end}
+.small{font-size:12px}
+
+/* === SEARCHABLE SELECT (COMBOBOX) === */
+.ss-wrapper{ position:relative; }
+.ss-select{ display:none !important; }
+.ss-input{
+  width:100%;
+  padding:12px 15px;
+  border:2px solid #e1e5e9;
+  border-radius: var(--border-radius);
+  font-size:14px;
+  transition: var(--transition);
+  background:white;
+}
+body.dark-theme .ss-input{ background:#34495e; color:#ecf0f1; border-color:#7f8c8d; }
+.ss-input:focus{
+  outline:none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
+}
+.ss-dropdown{
+  position:absolute;
+  left:0; right:0;
+  top:calc(100% + 4px);
+  background:white;
+  border:1px solid #ddd;
+  border-radius: var(--border-radius);
+  max-height: 240px;
+  overflow:auto;
+  z-index: 9999;
+  box-shadow: var(--box-shadow);
+  display:none;
+}
+body.dark-theme .ss-dropdown{ background:#34495e; border-color:#7f8c8d; }
+.ss-item{
+  padding:10px 12px;
+  cursor:pointer;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+}
+body.dark-theme .ss-item{ border-bottom-color: rgba(255,255,255,0.08); }
+.ss-item:hover, .ss-item.active{
+  background: rgba(102,126,234,0.12);
+}
+body.dark-theme .ss-item:hover, body.dark-theme .ss-item.active{
+  background: rgba(255,255,255,0.08);
+}
+.ss-muted{ opacity:0.75; font-size:12px; }
+
+</style>
+</head>
+<body>
+<div class="toast-area" id="toastArea"></div>
+
+<div class="container">
+  
+  <div class="header">
+  <div class="header-text">
+  <h1>ASFO - Azienda Sanitaria Friuli Occidentale</h1>
+  <div class="subtitle">Assistenza Farmaceutica Integrativa Regionale - SACILE</div>
+  <div class="subtitle">Sacile - Distretto del Livenza</div>
+  <div class="subtitle">Tel: 0434 736226 | Fax: 0434 736444 | Email: afir.sacile@asfo.sanita.fvg.it</div>
+  </div>
+  </div>
+<div class="topbar">
+    <div class="left">
+      <div class="pill" id="clock"><i class="fa-regular fa-clock"></i> <span id="now">--:--</span></div>
+      <div class="search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="globalSearch" placeholder="Cerca paziente (nome/cognome/CF) o ordine/prescrizione..." />
+      </div>
+      <button class="btn btn-info btn-small" id="btnGoDashboard"><i class="fa-solid fa-gauge"></i> Dashboard</button>
+    </div>
+    <div class="right">
+      <button class="btn btn-primary btn-small" id="btnQuickRicetta"><i class="fa-solid fa-file-prescription"></i> Presa in carico</button>
+      <button class="btn btn-success btn-small" id="btnQuickOrdine"><i class="fa-solid fa-cart-shopping"></i> Nuovo ordine</button>
+      <button class="btn btn-warning btn-small" id="btnQuickCarico"><i class="fa-solid fa-box"></i> Carico</button>
+      <button class="btn btn-success btn-small" id="btnQuickEroga"><i class="fa-solid fa-hand-holding-medical"></i> Eroga</button>
+      <button class="btn btn-success btn-small" id="btnBackup"><i class="fa-solid fa-download"></i> Backup</button>
+      <button class="btn btn-warning btn-small" id="btnImport"><i class="fa-solid fa-upload"></i> Importa</button>
+      <button class="btn btn-danger btn-small" id="btnReset"><i class="fa-solid fa-trash"></i> Reset</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-tab="dashboard"><i class="fa-solid fa-gauge"></i> Dashboard</div>
+    <div class="tab" data-tab="pazienti"><i class="fa-solid fa-users"></i> Pazienti</div>
+    <div class="tab" data-tab="prescrizioni"><i class="fa-solid fa-file-prescription"></i> Prescrizioni</div>
+    <div class="tab" data-tab="ordini"><i class="fa-solid fa-cart-shopping"></i> Ordini</div>
+    <div class="tab" data-tab="magazzino"><i class="fa-solid fa-warehouse"></i> Magazzino & Erogazioni</div>
+    <div class="tab" data-tab="stampa"><i class="fa-solid fa-print"></i> Stampa</div>
+    <div class="tab" data-tab="stampaPersonalizzata"><i class="fa-solid fa-th"></i> Stampa Personalizzata</div>
+    <div class="tab" data-tab="gestioneColli"><i class="fa-solid fa-boxes-stacked"></i> Colli</div>
+    <div class="tab" data-tab="statistiche"><i class="fa-solid fa-chart-column"></i> Statistiche</div>
+    <div class="tab" data-tab="database"><i class="fa-solid fa-database"></i> Database</div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="tab-content active">
+    <div class="hero">
+      <div class="row">
+        <div>
+          <h2><i class="fa-solid fa-gauge"></i> Dashboard Prestazione</h2>
+          <p>Seleziona un paziente e gestisci: ricetta → autorizzazione PSM2 → ordine → carico → erogazione → stampa.</p>
+        </div>
+        <div class="flex">
+          <span class="badge b-info" id="selPatientBadge">Nessun paziente selezionato</span>
+          <button class="btn btn-success" id="btnNewPatient"><i class="fa-solid fa-user-plus"></i> Nuovo paziente</button>
+          <button class="btn btn-info" id="btnRefreshDash"><i class="fa-solid fa-rotate"></i> Aggiorna</button>
+        </div>
+      </div>
+      <div style="margin-top:12px" class="flex">
+        <input id="dashPatientSearch" placeholder="Seleziona paziente: digita cognome/nome/CF..." style="flex:1;min-width:320px">
+        <select id="dashPatientSelect" style="min-width:320px"></select>
+      </div>
+    </div>
+
+    <div class="kpi">
+      <div class="card"><div class="n" id="kpiPatients">0</div><div class="muted">Pazienti</div></div>
+      <div class="card"><div class="n" id="kpiPresc">0</div><div class="muted">Prescrizioni</div></div>
+      <div class="card"><div class="n" id="kpiOrders">0</div><div class="muted">Ordini</div></div>
+      <div class="card"><div class="n" id="kpiStock">0</div><div class="muted">Lotti a magazzino</div></div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:14px">
+      <div class="card">
+        <h3><i class="fa-solid fa-user"></i> Anagrafica (view & edit)</h3>
+        <div id="dashPatientCard" class="muted">Seleziona un paziente per visualizzare i dati.</div>
+      </div>
+      <div class="card">
+        <h3><i class="fa-solid fa-bolt"></i> Azioni rapide</h3>
+        <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+          <button class="btn btn-primary" id="btnDashNewPresc"><i class="fa-solid fa-file-prescription"></i> Nuova prescrizione</button>
+          <button class="btn btn-success" id="btnDashNewOrder"><i class="fa-solid fa-cart-shopping"></i> Nuovo ordine</button>
+          <button class="btn btn-warning" id="btnDashCarico"><i class="fa-solid fa-box"></i> Carico magazzino</button>
+          <button class="btn btn-success" id="btnDashEroga"><i class="fa-solid fa-hand-holding-medical"></i> Eroga / Ricevuta</button>
+          <button class="btn btn-info" id="btnDashPrint"><i class="fa-solid fa-print"></i> Stampa riepilogo</button>
+          <button class="btn btn-primary" id="btnDashLabels"><i class="fa-solid fa-tags"></i> Etichette</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:14px">
+      <div class="card">
+        <h3><i class="fa-solid fa-file-prescription"></i> Prescrizioni del paziente</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr>
+              <th>Data</th><th>Tipo</th><th>Prodotto</th><th>REF/AIC</th><th>Q.tà</th><th>PSM2</th><th>Scadenza</th><th>Azioni</th>
+            </tr></thead>
+            <tbody id="dashPrescBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><i class="fa-solid fa-cart-shopping"></i> Ordini del paziente</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr>
+              <th>ID</th><th>Data creazione</th><th>Data ritiro</th><th>Prodotti</th><th>Stato</th><th>Azioni</th>
+            </tr></thead>
+            <tbody id="dashOrdersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3><i class="fa-solid fa-triangle-exclamation"></i> Aperti / Avvisi operativi</h3>
+      <div id="dashAlerts" class="muted">Gli avvisi compariranno automaticamente.</div>
+    </div>
+  </div>
+
+  <!-- PAZIENTI -->
+  <div id="pazienti" class="tab-content">
+    <div class="hero">
+      <div class="row">
+        <div>
+          <h2><i class="fa-solid fa-users"></i> Pazienti</h2>
+          <p>Gestione anagrafica (crea, modifica, elimina). Tutto si collega a prescrizioni, ordini, magazzino ed erogazioni.</p>
+        </div>
+        <div class="flex">
+          <button class="btn btn-success" id="btnPatientsNew"><i class="fa-solid fa-user-plus"></i> Nuovo</button>
+          <button class="btn btn-info" id="btnPatientsPrint"><i class="fa-solid fa-print"></i> Stampa elenco</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3><i class="fa-solid fa-pen-to-square"></i> Scheda paziente</h3>
+        <div class="form" id="patientForm">
+          <div><label>Nome</label><input id="p_nome"></div>
+          <div><label>Cognome</label><input id="p_cognome"></div>
+          <div><label>Codice Fiscale</label><input id="p_cf" maxlength="16"></div>
+          <div><label>Data nascita</label><input id="p_nascita" type="date"></div>
+          <div><label>Telefono</label><input id="p_tel"></div>
+          <div><label>Email</label><input id="p_email" type="email"></div>
+          <div class="full"><label>Indirizzo</label><textarea id="p_indirizzo"></textarea></div>
+          <div class="full"><label>Note</label><textarea id="p_note"></textarea></div>
+        </div>
+        <div class="flex right-align" style="margin-top:10px">
+          <button class="btn btn-warning" id="btnPatientsClear"><i class="fa-solid fa-broom"></i> Pulisci</button>
+          <button class="btn btn-success" id="btnPatientsSave"><i class="fa-solid fa-save"></i> Salva</button>
+        </div>
+        <div class="small muted" id="patientEditingHint" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card">
+        <h3><i class="fa-solid fa-list"></i> Lista pazienti</h3>
+        <div class="flex">
+          <input id="patientsFilter" placeholder="Filtra..." style="flex:1;min-width:220px">
+          <button class="btn btn-info btn-small" id="btnPatientsReload"><i class="fa-solid fa-rotate"></i> Aggiorna</button>
+        </div>
+        <div class="tablewrap" style="margin-top:10px">
+          <table>
+            <thead><tr>
+              <th>Nome</th><th>Cognome</th><th>CF</th><th>Nascita</th><th>Telefono</th><th>Azioni</th>
+            </tr></thead>
+            <tbody id="patientsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRESCRIZIONI -->
+  <div id="prescrizioni" class="tab-content">
+    <div class="hero">
+      <div class="row">
+        <div>
+          <h2><i class="fa-solid fa-file-prescription"></i> Prescrizioni (presa in carico ricetta)</h2>
+          <p>Registra ricetta, materiale prescritto, scadenza, punto ritiro e stato autorizzazione PSM2.</p>
+        </div>
+        <div class="flex">
+          <button class="btn btn-success" id="btnPrescNew"><i class="fa-solid fa-plus"></i> Nuova</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3><i class="fa-solid fa-pen-to-square"></i> Nuova prescrizione</h3>
+        <div class="form">
+          <div class="full"><label>Paziente</label><select id="pr_paziente"></select></div>
+          <div><label>Data prescrizione</label><input type="date" id="pr_data"></div>
+          <div><label>Scadenza</label><input type="date" id="pr_scadenza"></div>
+          <div><label>Punto ritiro</label>
+            <select id="pr_punto">
+              <option>Aviano</option><option>Budoia</option><option>Caneva</option><option>Fontanafredda</option><option>Polcenigo</option><option>Sacile</option>
+            </select>
+          </div>
+          <div><label>Tipo</label>
+            <select id="pr_tipo">
+              <option value="FARMACO">Farmaco</option>
+              <option value="PRESIDIO">Presidio</option>
+              <option value="SENSORE">Sensore diabetico</option>
+            </select>
+          </div>
+          <div><label>PSM2</label>
+            <select id="pr_psm2">
+              <option value="BOZZA">BOZZA</option>
+              <option value="IN_AUTORIZZAZIONE">IN_AUTORIZZAZIONE</option>
+              <option value="AUTORIZZATA">AUTORIZZATA</option>
+              <option value="RESPINTA">RESPINTA</option>
+              <option value="SCADUTA">SCADUTA</option>
+            </select>
+          </div>
+          <div class="full"><label>Prodotto / Principio attivo</label><input id="pr_prodotto" placeholder="Es: Tachipirina 500mg / Catetere / Sensore ..."></div>
+          <div><label>REF / AIC / Codice</label><input id="pr_codice" placeholder="REF/AIC"></div>
+          <div><label>Quantità prescritta</label><input type="number" id="pr_qta" min="1" value="1"></div>
+          <div><label>Quantità autorizzata/mese</label><input type="number" id="pr_qta_mese" min="0" value="0"></div>
+          <div class="full"><label>Note / posologia</label><textarea id="pr_note"></textarea></div>
+        </div>
+        <div class="flex right-align" style="margin-top:10px">
+          <button class="btn btn-warning" id="btnPrescClear"><i class="fa-solid fa-broom"></i> Pulisci</button>
+          <button class="btn btn-success" id="btnPrescSave"><i class="fa-solid fa-save"></i> Salva</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><i class="fa-solid fa-list"></i> Prescrizioni</h3>
+        <div class="flex">
+          <select id="prescFilterPatient" style="min-width:280px"></select>
+          <select id="prescFilterScad" style="min-width:220px">
+            <option value="">Tutte</option>
+            <option value="attive">Attive</option>
+            <option value="scadute">Scadute</option>
+            <option value="30">Scadenza ≤ 30g</option>
+            <option value="60">Scadenza ≤ 60g</option>
+          </select>
+          <button class="btn btn-info btn-small" id="btnPrescReload"><i class="fa-solid fa-rotate"></i></button>
+          <button class="btn btn-primary btn-small" id="btnPrescPrint"><i class="fa-solid fa-print"></i></button>
+        </div>
+        <div class="tablewrap" style="margin-top:10px">
+          <table>
+            <thead><tr>
+              <th>Paziente</th><th>Data</th><th>Tipo</th><th>Prodotto</th><th>REF/AIC</th><th>Q.tà</th><th>PSM2</th><th>Azioni</th>
+            </tr></thead>
+            <tbody id="prescBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDINI -->
+  <div id="ordini" class="tab-content">
+    <div class="hero">
+      <div class="row">
+        <div>
+          <h2><i class="fa-solid fa-cart-shopping"></i> Ordini</h2>
+          <p>Crea ordine da prescrizione o manuale. Traccia stato: BOZZA → INVIATO → PARZIALE → COMPLETO.</p>
+        </div>
+        <div class="flex">
+          <button class="btn btn-success" id="btnOrderNew"><i class="fa-solid fa-plus"></i> Nuovo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3><i class="fa-solid fa-pen-to-square"></i> Nuovo ordine</h3>
+        <div class="form">
+          <div class="full"><label>Paziente</label><select id="o_paziente"></select></div>
+          <div><label>Data ritiro</label><input type="date" id="o_ritiro"></div>
+          <div><label>Stato</label>
+            <select id="o_stato">
+              <option value="BOZZA">BOZZA</option>
+              <option value="INVIATO">INVIATO</option>
+              <option value="PARZIALE">PARZIALE</option>
+              <option value="COMPLETO">COMPLETO</option>
+              <option value="ANNULLATO">ANNULLATO</option>
+            </select>
+          </div>
+          <div class="full"><label>Da prescrizione (opzionale)</label><select id="o_da_presc"></select></div>
+          <div class="full"><label>Prodotto</label><input id="o_prodotto"></div>
+          <div><label>Codice/REF</label><input id="o_codice"></div>
+          <div><label>Quantità</label><input type="number" id="o_qta" min="1" value="1"></div>
+          <div class="full"><label>Note</label><textarea id="o_note"></textarea></div>
+        </div>
+        <div class="flex right-align" style="margin-top:10px">
+          <button class="btn btn-warning" id="btnOrderClear"><i class="fa-solid fa-broom"></i> Pulisci</button>
+          <button class="btn btn-success" id="btnOrderSave"><i class="fa-solid fa-save"></i> Salva</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><i class="fa-solid fa-list"></i> Lista ordini</h3>
+        <div class="flex">
+          <select id="ordersFilterPatient" style="min-width:280px"></select>
+          <select id="ordersFilterState" style="min-width:220px">
+            <option value="">Tutti stati</option>
+            <option>BOZZA</option><option>INVIATO</option><option>PARZIALE</option><option>COMPLETO</option><option>ANNULLATO</option>
+          </select>
+          <button class="btn btn-info btn-small" id="btnOrdersReload"><i class="fa-solid fa-rotate"></i></button>
+          <button class="btn btn-primary btn-small" id="btnOrdersPrint"><i class="fa-solid fa-print"></i></button>
+        </div>
+        <div class="tablewrap" style="margin-top:10px">
+          <table>
+            <thead><tr>
+              <th>ID</th><th>Paziente</th><th>Creazione</th><th>Ritiro</th><th>Prodotto</th><th>Q.tà</th><th>Stato</th><th>Azioni</th>
+            </tr></thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAGAZZINO -->
+  <div id="magazzino" class="tab-content">
+    <div class="hero">
+      <div class="row">
+        <div>
+          <h2><i class="fa-solid fa-warehouse"></i> Magazzino & Erogazioni</h2>
+          <p>Carico per scatola/lotto, associazione al paziente (anche a consegna), erogazione con ricevuta e giacenze.</p>
+        </div>
+        <div class="flex">
+          <button class="btn btn-warning" id="btnInvNew"><i class="fa-solid fa-box"></i> Nuovo carico</button>
+          <button class="btn btn-success" id="btnDispenseNew"><i class="fa-solid fa-hand-holding-medical"></i> Nuova erogazione</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3><i class="fa-solid fa-box"></i> Carico magazzino (scatola/lotto)</h3>
+        <div class="form">
+          <div><label>Tipo</label>
+            <select id="inv_tipo">
+              <option value="PRESIDIO">PRESIDIO</option>
+              <option value="FARMACO">FARMACO</option>
+              <option value="SENSORE">SENSORE</option>
+            </select>
+          </div>
+          <div><label>Prodotto</label><input id="inv_prodotto"></div>
+          <div><label>REF/AIC/Codice</label><input id="inv_codice"></div>
+          <div><label>Lotto</label><input id="inv_lotto" placeholder="Obbligatorio per FARMACO/SENSORE"></div>
+          <div><label>Scadenza</label><input id="inv_scadenza" type="date"></div>
+          <div><label>Quantità</label><input id="inv_qta" type="number" min="1" value="1"></div>
+          <div class="full"><label>Associare subito a paziente? (opzionale)</label><select id="inv_paziente"></select></div>
+          <div class="full"><label>Collega a ordine (opzionale)</label><select id="inv_ordine"></select></div>
+          <div class="full"><label>Note</label><textarea id="inv_note"></textarea></div>
+        </div>
+        <div class="flex right-align" style="margin-top:10px">
+          <button class="btn btn-warning" id="btnInvClear"><i class="fa-solid fa-broom"></i> Pulisci</button>
+          <button class="btn btn-success" id="btnInvSave"><i class="fa-solid fa-save"></i> Carica</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><i class="fa-solid fa-hand-holding-medical"></i> Erogazione / Consegna (scarico)</h3>
+        <div class="form">
+          <div class="full"><label>Paziente</label><select id="d_paziente"></select></div>
+          <div><label>Tipo</label>
+            <select id="d_tipo">
+              <option value="PRESIDIO">PRESIDIO</option>
+              <option value="FARMACO">FARMACO</option>
+              <option value="SENSORE">SENSORE</option>
+            </select>
+          </div>
+          <div><label>Prodotto</label><input id="d_prodotto"></div>
+          <div><label>Codice/REF</label><input id="d_codice"></div>
+          <div><label>Quantità</label><input id="d_qta" type="number" min="1" value="1"></div>
+          <div><label>Seleziona lotto (se necessario)</label><select id="d_lotto"></select></div>
+          <div class="full"><label>Note</label><textarea id="d_note"></textarea></div>
+        </div>
+        <div class="flex right-align" style="margin-top:10px">
+          <button class="btn btn-warning" id="btnDispenseClear"><i class="fa-solid fa-broom"></i> Pulisci</button>
+          <button class="btn btn-success" id="btnDispenseDo"><i class="fa-solid fa-check"></i> Eroga + Ricevuta</button>
+        </div>
+        <div class="small muted" id="dispenseHint" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:14px">
+      <div class="card">
+        <h3><i class="fa-solid fa-boxes-stacked"></i> Giacenze (lotti)</h3>
+        <div class="flex">
+          <input id="invFilter" placeholder="Filtra per prodotto/codice/lotto/paziente..." style="flex:1;min-width:260px">
+          <button class="btn btn-info btn-small" id="btnInvReload"><i class="fa-solid fa-rotate"></i></button>
+        </div>
+        <div class="tablewrap" style="margin-top:10px">
+          <table>
+            <thead><tr>
+              <th>Tipo</th><th>Prodotto</th><th>Codice</th><th>Lotto</th><th>Scadenza</th><th>Q.tà</th><th>Assegnato</th><th>Azioni</th>
+            </tr></thead>
+            <tbody id="invBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><i class="fa-solid fa-bell"></i> Aperti / Alert</h3>
+        <div id="invAlerts" class="muted">Gli alert vengono calcolati automaticamente.</div>
+        <hr/>
+        <h3><i class="fa-solid fa-receipt"></i> Storico erogazioni</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Data</th><th>Paziente</th><th>Prodotto</th><th>Lotto</th><th>Q.tà</th><th>Azioni</th></tr></thead>
+            <tbody id="dispenseBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAMPA -->
+  <div id="stampa" class="tab-content">
+    <div class="hero">
+      <div class="row">
+        <div>
+          <h2><i class="fa-solid fa-print"></i> Stampa</h2>
+          <p>Stampa etichette ordini e documenti riepilogativi.</p>
+        </div>
+        <div class="flex">
+          <button class="btn btn-primary" id="btnPrintOrders"><i class="fa-solid fa-tags"></i> Etichette ordini selezionati</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3><i class="fa-solid fa-list-check"></i> Seleziona ordini</h3>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th></th><th>ID</th><th>Paziente</th><th>Ritiro</th><th>Prodotto</th><th>Q.tà</th><th>Stato</th></tr></thead>
+          <tbody id="printOrdersBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAMPA PERSONALIZZATA -->
+  <div id="stampaPersonalizzata" class="tab-content">
+			<div class="section">
+                <h2><i class="fas fa-th"></i> Stampa Personalizzata - Sistema Avanzato con Salvataggio</h2>
+                
+                <!-- CONTROLLI DATA E NAVIGAZIONE -->
+                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; align-items: center;">
+                        
+                        <!-- SELEZIONE DATA -->
+                        <div>
+                            <label style="color: white; font-weight: bold; margin-bottom: 5px; display: block;">📅 Data Sessione</label>
+                            <select id="selectDataEtichette" onchange="caricaEtichettePerData()" style="width: 100%; padding: 10px; border-radius: 5px; border: none;">
+                                <option value="">-- Seleziona o crea data --</option>
+                            </select>
+                        </div>
+                        
+                        <!-- NUOVA DATA -->
+                        <div>
+                            <label style="color: white; font-weight: bold; margin-bottom: 5px; display: block;">🆕 Nuova Data</label>
+                            <input type="date" id="nuovaDataEtichette" style="width: 100%; padding: 10px; border-radius: 5px; border: none;">
+                        </div>
+                        
+                        <!-- AZIONI -->
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <button class="btn btn-success" onclick="creaNuovaSessione()" style="width: 100%;">
+                                <i class="fas fa-plus"></i> Crea Sessione
+                            </button>
+                            <button class="btn btn-warning" onclick="eliminaSessione()" style="width: 100%;">
+                                <i class="fas fa-trash"></i> Elimina Sessione
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONTENUTO SESSIONE -->
+                <div id="contenutoSessioneEtichette" style="display: none;">
+                    
+                    <!-- NAVIGAZIONE FOGLI -->
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <span style="font-weight: bold; color: #667eea;">📄 Foglio <span id="numeroFoglioCorrente">1</span> di <span id="numeroFogliTotali">1</span></span>
+                            <span style="margin-left: 15px; color: #6c757d;">(Etichette <span id="etichetteRangeCorrente">1-10</span>)</span>
+                        </div>
+                        <div>
+                            <button class="btn btn-info" id="btnFoglioPrecedente" onclick="cambiaFoglio(-1)" disabled>
+                                <i class="fas fa-chevron-left"></i> Precedente
+                            </button>
+                            <button class="btn btn-info" id="btnFoglioSuccessivo" onclick="cambiaFoglio(1)" style="margin-left: 10px;">
+                                <i class="fas fa-chevron-right"></i> Successivo
+                            </button>
+                            <button class="btn btn-primary" onclick="aggiungiFoglio()" style="margin-left: 15px;">
+                                <i class="fas fa-plus"></i> Aggiungi Foglio
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 30px;">
+                        <!-- Colonna ordini -->
+                        <div style="flex: 0 0 300px; max-height: 600px; overflow-y: auto; background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                            <h3 style="color: #667eea; margin-bottom: 15px; font-size: 16px;"><i class="fas fa-list"></i> Ordini Disponibili</h3>
+                            <div id="listaOrdiniDrag"></div>
+                        </div>
+                        
+                        <!-- Griglia etichette -->
+                        <div style="flex: 1;">
+                            <h3 style="color: #667eea; margin-bottom: 15px; font-size: 16px;">
+                                <i class="fas fa-th"></i> Foglio Etichette Avery 105×57mm (2×5) - Foglio <span id="titoloNumeroFoglio">1</span>
+                            </h3>
+                            <div id="grigliaEtichette" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- AZIONI FOGLIO -->
+                    <div class="button-group" style="margin-top: 20px;">
+                        <button class="btn btn-warning" onclick="svuotaFoglioCorrente()">
+                            <i class="fas fa-eraser"></i> Svuota Foglio Corrente
+                        </button>
+                        <button class="btn btn-danger" onclick="eliminaFoglioCorrente()">
+                            <i class="fas fa-trash"></i> Elimina Foglio Corrente
+                        </button>
+                        <button class="btn btn-info" onclick="salvaSessioneEtichette()">
+                            <i class="fas fa-save"></i> Salva Sessione
+                        </button>
+                        <button class="btn btn-success" onclick="stampaFoglioCorrente()">
+                            <i class="fas fa-print"></i> Stampa Foglio Corrente
+                        </button>
+                        <button class="btn btn-primary" onclick="stampaTuttaSessione()">
+                            <i class="fas fa-print"></i> Stampa Tutta la Sessione
+                        </button>
+                    </div>
+                </div>
+
+                <!-- MESSAGGIO QUANDO NESSUNA SESSIONE È SELEZIONATA -->
+                <div id="messaggioNessunaSessione" class="alert alert-info" style="text-align: center; padding: 40px;">
+                    <h4><i class="fas fa-calendar-plus"></i> Nessuna Sessione Selezionata</h4>
+                    <p>Seleziona una data esistente o creane una nuova per iniziare a lavorare con le etichette.</p>
+                </div>
+            </div>
+		</div>
+
+  <!-- COLLI -->
+  <div id="gestioneColli" class="tab-content">
+    <div class="hero">
+      <div class="row">
+        <div>
+          <h2><i class="fa-solid fa-boxes-stacked"></i> Gestione Colli</h2>
+          <p>Preparazione colli per ritiro: aggiungi prodotti (da ordini) e stampa etichetta collo.</p>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3><i class="fa-solid fa-magnifying-glass"></i> Aggiungi prodotto a collo</h3>
+        <div class="form">
+          <div class="full"><label>Paziente</label><select id="c_paziente"></select></div>
+          <div class="full"><label>Ordine</label><select id="c_ordine"></select></div>
+          <div><label>N° collo</label><input id="c_num" type="number" min="1" value="1"></div>
+          <div><label>Note</label><input id="c_note"></div>
+        </div>
+        <div class="flex right-align" style="margin-top:10px">
+          <button class="btn btn-success" id="btnColloAdd"><i class="fa-solid fa-plus"></i> Aggiungi</button>
+          <button class="btn btn-primary" id="btnColloClose"><i class="fa-solid fa-check"></i> Completa + Stampa</button>
+        </div>
+        <div class="small muted" id="colloHint" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h3><i class="fa-solid fa-box"></i> Colli pronti</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>ID</th><th>Paziente</th><th>N°</th><th>Ordini</th><th>Data</th><th>Azioni</th></tr></thead>
+            <tbody id="colliBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATISTICHE -->
+  <div id="statistiche" class="tab-content">
+    <div class="hero">
+      <div class="row">
+        <div>
+          <h2><i class="fa-solid fa-chart-column"></i> Statistiche</h2>
+          <p>Indicatori principali (aggiornati dai dati locali).</p>
+        </div>
+        <div class="flex">
+          <button class="btn btn-info" id="btnStatsReload"><i class="fa-solid fa-rotate"></i> Aggiorna</button>
+        </div>
+      </div>
+    </div>
+    <div class="kpi">
+      <div class="card"><div class="n" id="sPatients">0</div><div class="muted">Pazienti</div></div>
+      <div class="card"><div class="n" id="sPresc">0</div><div class="muted">Prescrizioni</div></div>
+      <div class="card"><div class="n" id="sOrders">0</div><div class="muted">Ordini</div></div>
+      <div class="card"><div class="n" id="sDisp">0</div><div class="muted">Erogazioni</div></div>
+    </div>
+    <div class="grid grid-2" style="margin-top:14px">
+      <div class="card"><h3><i class="fa-solid fa-chart-pie"></i> Ordini per stato</h3><canvas id="chartOrders" height="220"></canvas></div>
+      <div class="card"><h3><i class="fa-solid fa-chart-line"></i> Erogazioni ultimi 6 mesi</h3><canvas id="chartDisp" height="220"></canvas></div>
+    </div>
+  </div>
+
+  <!-- DATABASE -->
+  <div id="database" class="tab-content">
+    <div class="hero">
+      <div class="row">
+        <div>
+          <h2><i class="fa-solid fa-database"></i> Database Locale</h2>
+          <p>Stato, dimensione, audit log, strumenti di diagnostica.</p>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3><i class="fa-solid fa-circle-info"></i> Stato</h3>
+        <div id="dbStatus" class="muted"></div>
+        <div class="flex" style="margin-top:10px">
+          <button class="btn btn-success" id="btnDbBackup"><i class="fa-solid fa-download"></i> Backup</button>
+          <button class="btn btn-warning" id="btnDbImport"><i class="fa-solid fa-upload"></i> Import</button>
+          <button class="btn btn-danger" id="btnDbReset"><i class="fa-solid fa-trash"></i> Reset</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3><i class="fa-solid fa-clipboard-list"></i> Audit log (ultimi 50)</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Quando</th><th>Azione</th><th>Dettaglio</th></tr></thead>
+            <tbody id="auditBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/**
+ * Sistema ASFO v4 — refactor completo (single-file)
+ * - Stato centrale (Store)
+ * - Storage unico con schemaVersion + migrazione
+ * - UI uniforme (hero stile Dashboard su tutte le tab)
+ * - Flusso: presa in carico ricetta -> PSM2 -> ordine -> carico lotto -> associazione -> erogazione + ricevuta
+ */
+const App = (() => {
+  const STORAGE_KEY = "asfo_sistema_completo_v4";
+  const SCHEMA_VERSION = 1;
+
+  /** ---------------------- Utils ---------------------- */
+  const U = {
+    nowISO(){ return new Date().toISOString(); },
+    today(){ return new Date().toISOString().slice(0,10); },
+    fmtDate(d){ if(!d) return ""; return d; },
+    id(prefix){ return prefix + "_" + Math.random().toString(36).slice(2,9) + "_" + Date.now().toString(36); },
+    safeText(s){ return (s ?? "").toString(); },
+    escapeHtml(s){ return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\'/g,"&#39;"); },
+    daysFromToday(dateStr){
+      if(!dateStr) return null;
+      const d = new Date(dateStr+"T00:00:00");
+      const t = new Date(); t.setHours(0,0,0,0);
+      return Math.round((d - t) / (1000*60*60*24));
+    },
+    download(filename, text){
+      const blob = new Blob([text], {type:"application/json;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  /** ---------------------- Toast ---------------------- */
+  function toast(message, type="info", title=null){
+    const area = document.getElementById("toastArea");
+    const el = document.createElement("div");
+    el.className = "toast " + type;
+    el.innerHTML = `
+      <div><i class="fa-solid ${type==="success"?"fa-circle-check":type==="warning"?"fa-triangle-exclamation":type==="error"?"fa-circle-xmark":"fa-circle-info"}"></i></div>
+      <div>
+        <div class="t">${title ?? (type==="success"?"OK":type==="warning"?"Attenzione":type==="error"?"Errore":"Info")}</div>
+        <div class="m">${message}</div>
+      </div>`;
+    area.appendChild(el);
+    setTimeout(()=>{ el.style.opacity="0"; el.style.transform="translateX(20px)"; }, 4200);
+    setTimeout(()=>{ el.remove(); }, 4800);
+  }
+
+  /** ---------------------- Store ---------------------- */
+  const Store = {
+    state: null,
+    selectedPatientId: null,
+    selectedLabelSessionDate: null,
+    init(){
+      const loaded = Storage.load();
+      Store.state = loaded;
+    }
+  };
+
+  /** ---------------------- Storage ---------------------- */
+  const Storage = {
+    empty(){
+      return {
+        schemaVersion: SCHEMA_VERSION,
+        meta: {
+          createdAt: U.nowISO(),
+          lastSavedAt: U.nowISO(),
+          nextIds: { patient: 1, presc: 1, order: 1, lot: 1, dispense: 1, collo: 1 }
+        },
+        patients: [],
+        prescriptions: [],
+        orders: [],
+        inventoryLots: [],     // {id, tipo, prodotto, codice, lotto, scadenza, qta, assignedPatientId|null, linkedOrderId|null, note, createdAt}
+        dispensations: [],     // {id, patientId, tipo, prodotto, codice, lotto, qta, note, createdAt}
+        colli: [],             // {id, patientId, numero, orderIds[], note, createdAt}
+        labelSessions: [],     // {date, slots:[ {orderId|null, text|null} x10 ], updatedAt}
+        auditLog: []           // {at, action, detail}
+      };
+    },
+    migrate(raw){
+      // migrazione minima (se futuro schema)
+      const base = Storage.empty();
+      if(!raw || typeof raw !== "object") return base;
+      const out = {...base, ...raw};
+      out.schemaVersion = SCHEMA_VERSION;
+      out.meta = {...base.meta, ...(raw.meta||{})};
+      out.meta.nextIds = {...base.meta.nextIds, ...((raw.meta||{}).nextIds||{})};
+      for(const k of ["patients","prescriptions","orders","inventoryLots","dispensations","colli","labelSessions","auditLog"]){
+        out[k] = Array.isArray(raw[k]) ? raw[k] : base[k];
+      }
+      return out;
+    },
+    load(){
+      try{
+        const s = localStorage.getItem(STORAGE_KEY);
+        if(!s) return Storage.empty();
+        return Storage.migrate(JSON.parse(s));
+      }catch(e){
+        console.error(e);
+        toast("Dati locali corrotti: ripristino base.", "warning");
+        return Storage.empty();
+      }
+    },
+    save(){
+      Store.state.meta.lastSavedAt = U.nowISO();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(Store.state));
+      UI.renderDbStatus();
+    }
+  };
+
+  /** ---------------------- Audit ---------------------- */
+  function audit(action, detail){
+    Store.state.auditLog.unshift({at: U.nowISO(), action, detail});
+    Store.state.auditLog = Store.state.auditLog.slice(0, 500);
+    Storage.save();
+    UI.renderAudit();
+  }
+
+  /** ---------------------- Domain: Patients ---------------------- */
+  const Patients = {
+    list(){ return Store.state.patients; },
+    get(id){ return Store.state.patients.find(p=>p.id===id) || null; },
+    upsert(data){
+      const isNew = !data.id;
+      if(!data.nome || !data.cognome || !data.cf){
+        toast("Nome, Cognome e Codice Fiscale sono obbligatori.", "warning"); return null;
+      }
+      const cf = data.cf.trim().toUpperCase();
+      if(cf.length < 8){ toast("Codice fiscale troppo corto.", "warning"); return null; }
+
+      if(isNew){
+        const id = "P" + Store.state.meta.nextIds.patient++;
+        const rec = {
+          id,
+          nome: data.nome.trim(),
+          cognome: data.cognome.trim(),
+          cf,
+          nascita: data.nascita || "",
+          tel: data.tel || "",
+          email: data.email || "",
+          indirizzo: data.indirizzo || "",
+          note: data.note || "",
+          createdAt: U.nowISO()
+        };
+        Store.state.patients.push(rec);
+        Storage.save();
+        audit("PATIENT_CREATE", `${rec.cognome} ${rec.nome} (${rec.id})`);
+        return rec;
+      }else{
+        const rec = Patients.get(data.id);
+        if(!rec){ toast("Paziente non trovato.", "error"); return null; }
+        Object.assign(rec, {
+          nome: data.nome.trim(),
+          cognome: data.cognome.trim(),
+          cf,
+          nascita: data.nascita || "",
+          tel: data.tel || "",
+          email: data.email || "",
+          indirizzo: data.indirizzo || "",
+          note: data.note || ""
+        });
+        Storage.save();
+        audit("PATIENT_UPDATE", `${rec.cognome} ${rec.nome} (${rec.id})`);
+        return rec;
+      }
+    },
+    remove(id){
+      const rec = Patients.get(id);
+      if(!rec) return;
+      // vincolo: non eliminare se ha movimenti/ordini/prescrizioni
+      const hasLinks =
+        Store.state.prescriptions.some(x=>x.patientId===id) ||
+        Store.state.orders.some(x=>x.patientId===id) ||
+        Store.state.inventoryLots.some(x=>x.assignedPatientId===id) ||
+        Store.state.dispensations.some(x=>x.patientId===id) ||
+        Store.state.colli.some(x=>x.patientId===id);
+      if(hasLinks){
+        toast("Impossibile eliminare: paziente collegato a dati (prescrizioni/ordini/movimenti).", "warning");
+        return;
+      }
+      Store.state.patients = Store.state.patients.filter(p=>p.id!==id);
+      Storage.save();
+      audit("PATIENT_DELETE", `${rec.cognome} ${rec.nome} (${rec.id})`);
+      if(Store.selectedPatientId===id) Store.selectedPatientId=null;
+      UI.renderAll();
+    }
+  };
+
+  /** ---------------------- Domain: Prescriptions ---------------------- */
+  const Prescriptions = {
+    list(){ return Store.state.prescriptions; },
+    byPatient(pid){ return Store.state.prescriptions.filter(x=>x.patientId===pid); },
+    get(id){ return Store.state.prescriptions.find(x=>x.id===id) || null; },
+    create(data){
+      const pid = data.patientId;
+      if(!pid){ toast("Seleziona un paziente.", "warning"); return null; }
+      if(!data.data || !data.tipo || !data.prodotto){ toast("Compila data, tipo e prodotto.", "warning"); return null; }
+      const id = "R" + Store.state.meta.nextIds.presc++;
+      const rec = {
+        id, patientId: pid,
+        data: data.data,
+        scadenza: data.scadenza || "",
+        punto: data.punto || "Aviano",
+        tipo: data.tipo,
+        psm2: data.psm2 || "BOZZA",
+        prodotto: data.prodotto,
+        codice: data.codice || "",
+        qta: Number(data.qta||1),
+        qtaMese: Number(data.qtaMese||0),
+        note: data.note || "",
+        createdAt: U.nowISO()
+      };
+      Store.state.prescriptions.push(rec);
+      Storage.save();
+      audit("PRESCRIPTION_CREATE", `${id} → ${rec.tipo} ${rec.prodotto}`);
+      return rec;
+    },
+    updatePsm2(id, psm2){
+      const rec = Prescriptions.get(id);
+      if(!rec) return;
+      rec.psm2 = psm2;
+      Storage.save();
+      audit("PRESCRIPTION_PSM2", `${id} → ${psm2}`);
+      UI.renderAll();
+    },
+    remove(id){
+      const rec = Prescriptions.get(id);
+      if(!rec) return;
+      const usedInOrders = Store.state.orders.some(o=>o.fromPrescriptionId===id);
+      if(usedInOrders){
+        toast("Impossibile eliminare: prescrizione usata in un ordine.", "warning"); return;
+      }
+      Store.state.prescriptions = Store.state.prescriptions.filter(x=>x.id!==id);
+      Storage.save();
+      audit("PRESCRIPTION_DELETE", `${id}`);
+      UI.renderAll();
+    }
+  };
+
+  /** ---------------------- Domain: Orders ---------------------- */
+  const Orders = {
+    list(){ return Store.state.orders; },
+    byPatient(pid){ return Store.state.orders.filter(o=>o.patientId===pid); },
+    get(id){ return Store.state.orders.find(o=>o.id===id) || null; },
+    create(data){
+      if(!data.patientId){ toast("Seleziona un paziente.", "warning"); return null; }
+      if(!data.ritiro){ toast("Seleziona data ritiro.", "warning"); return null; }
+      if(!data.prodotto){ toast("Inserisci prodotto.", "warning"); return null; }
+      const id = "O" + Store.state.meta.nextIds.order++;
+      const rec = {
+        id,
+        patientId: data.patientId,
+        createdAt: U.nowISO(),
+        ritiro: data.ritiro,
+        stato: data.stato || "BOZZA",
+        fromPrescriptionId: data.fromPrescriptionId || "",
+        prodotto: data.prodotto,
+        codice: data.codice || "",
+        qta: Number(data.qta||1),
+        note: data.note || ""
+      };
+      Store.state.orders.push(rec);
+      Storage.save();
+      audit("ORDER_CREATE", `${id} → ${rec.prodotto} x${rec.qta}`);
+      return rec;
+    },
+    setState(id, stato){
+      const rec = Orders.get(id);
+      if(!rec) return;
+      rec.stato = stato;
+      Storage.save();
+      audit("ORDER_STATE", `${id} → ${stato}`);
+      UI.renderAll();
+    },
+    remove(id){
+      const rec = Orders.get(id);
+      if(!rec) return;
+      const linkedLots = Store.state.inventoryLots.some(l=>l.linkedOrderId===id);
+      if(linkedLots){
+        toast("Impossibile eliminare: ordine collegato a carichi magazzino.", "warning"); return;
+      }
+      Store.state.orders = Store.state.orders.filter(o=>o.id!==id);
+      Storage.save();
+      audit("ORDER_DELETE", `${id}`);
+      UI.renderAll();
+    }
+  };
+
+  /** ---------------------- Domain: Inventory ---------------------- */
+  const Inventory = {
+    list(){ return Store.state.inventoryLots; },
+    get(id){ return Store.state.inventoryLots.find(l=>l.id===id) || null; },
+    create(data){
+      if(!data.tipo || !data.prodotto || !data.codice){ toast("Tipo, Prodotto e Codice sono obbligatori.", "warning"); return null; }
+      const tipo = data.tipo;
+      const lottoReq = (tipo==="FARMACO" || tipo==="SENSORE");
+      if(lottoReq && !data.lotto){ toast("Lotto obbligatorio per FARMACO/SENSORE.", "warning"); return null; }
+      const qta = Number(data.qta||0);
+      if(!Number.isFinite(qta) || qta<=0){ toast("Quantità non valida.", "warning"); return null; }
+
+      const id = "L" + Store.state.meta.nextIds.lot++;
+      const rec = {
+        id,
+        tipo,
+        prodotto: data.prodotto.trim(),
+        codice: data.codice.trim(),
+        lotto: (data.lotto||"").trim(),
+        scadenza: data.scadenza || "",
+        qta,
+        assignedPatientId: data.assignedPatientId || null,
+        linkedOrderId: data.linkedOrderId || null,
+        note: data.note || "",
+        createdAt: U.nowISO()
+      };
+      Store.state.inventoryLots.push(rec);
+      // auto: se collego a ordine, aggiorna stato ordine (PARZIALE/COMPLETO) in modo coerente
+      if(rec.linkedOrderId){
+        const o = Orders.get(rec.linkedOrderId);
+        if(o){
+          const loaded = Store.state.inventoryLots
+            .filter(l=>l.linkedOrderId===rec.linkedOrderId)
+            .reduce((s,l)=>s+Number(l.qta||0),0);
+          if(loaded >= Number(o.qta||0)){
+            Orders.setState(rec.linkedOrderId, "COMPLETO");
+          }else if(loaded > 0){
+            Orders.setState(rec.linkedOrderId, "PARZIALE");
+          }
+        }
+      }
+      Storage.save();
+      audit("INVENTORY_LOAD", `${id} → ${rec.prodotto} x${rec.qta}`);
+      return rec;
+    },
+    assignLot(lotId, patientId){
+      const lot = Inventory.get(lotId);
+      if(!lot) return;
+      lot.assignedPatientId = patientId || null;
+      Storage.save();
+      audit("INVENTORY_ASSIGN", `${lotId} → ${patientId||"LIBERO"}`);
+      UI.renderAll();
+    },
+    remove(lotId){
+      const lot = Inventory.get(lotId);
+      if(!lot) return;
+      const used = Store.state.dispensations.some(d=>d.lotId===lotId || d.lotto===lot.lotto && d.codice===lot.codice);
+      if(used){ toast("Impossibile eliminare: lotto usato in erogazioni.", "warning"); return; }
+      Store.state.inventoryLots = Store.state.inventoryLots.filter(x=>x.id!==lotId);
+      Storage.save();
+      audit("INVENTORY_DELETE", `${lotId}`);
+      UI.renderAll();
+    },
+    // FEFO: scadenza più vicina; se no, più vecchio
+    pickLots({tipo, prodotto, codice, patientId, qty, lottoPreferred=null}){
+      let lots = Store.state.inventoryLots.filter(l =>
+        l.tipo===tipo &&
+        l.codice===codice &&
+        l.qta>0 &&
+        (productMatch(prodotto,l.prodotto)) &&
+        (l.assignedPatientId===patientId || l.assignedPatientId===null)
+      );
+      if(lottoPreferred) lots = lots.filter(l=>l.lotto===lottoPreferred);
+      lots.sort((a,b)=>{
+        const ad = a.scadenza ? new Date(a.scadenza) : new Date("2100-01-01");
+        const bd = b.scadenza ? new Date(b.scadenza) : new Date("2100-01-01");
+        if(ad-bd!==0) return ad-bd;
+        return new Date(a.createdAt)-new Date(b.createdAt);
+      });
+      const picked = [];
+      let remaining = qty;
+      for(const l of lots){
+        if(remaining<=0) break;
+        const take = Math.min(l.qta, remaining);
+        picked.push({lot:l, take});
+        remaining -= take;
+      }
+      return {picked, remaining};
+      function productMatch(inp, lotProd){
+        const a=(inp||"").trim().toLowerCase(); const b=(lotProd||"").trim().toLowerCase();
+        return !a || a===b || b.includes(a) || a.includes(b);
+      }
+    }
+  };
+
+  /** ---------------------- Domain: Dispense ---------------------- */
+  const Dispense = {
+    list(){ return Store.state.dispensations; },
+    create(data){
+      const pid = data.patientId;
+      if(!pid){ toast("Seleziona paziente.", "warning"); return null; }
+      if(!data.tipo || !data.prodotto || !data.codice){ toast("Tipo, prodotto e codice obbligatori.", "warning"); return null; }
+      const qta = Number(data.qta||0);
+      if(!Number.isFinite(qta) || qta<=0){ toast("Quantità non valida.", "warning"); return null; }
+
+      // per farmaco/sensore: lotto consigliato; se non scelto, FEFO
+      const prefer = data.lotto || null;
+      const pick = Inventory.pickLots({tipo:data.tipo, prodotto:data.prodotto, codice:data.codice, patientId:pid, qty:qta, lottoPreferred:prefer});
+      if(pick.remaining>0){
+        toast("Giacenza insufficiente per completare l'erogazione.", "error");
+        return null;
+      }
+      // scarico
+      for(const it of pick.picked){
+        it.lot.qta -= it.take;
+        // se lotto era libero e consegno a paziente, lo considero uscito associato: ok
+      }
+      const id = "E" + Store.state.meta.nextIds.dispense++;
+      const rec = {
+        id,
+        patientId: pid,
+        tipo: data.tipo,
+        prodotto: data.prodotto.trim(),
+        codice: data.codice.trim(),
+        lotto: (data.lotto || (pick.picked[0]?.lot?.lotto || "")),
+        qta,
+        note: data.note || "",
+        createdAt: U.nowISO()
+      };
+      Store.state.dispensations.unshift(rec);
+      Storage.save();
+      audit("DISPENSE", `${id} → ${rec.prodotto} x${rec.qta}`);
+      UI.renderAll();
+      Print.receipt(rec, pick.picked);
+      return rec;
+    }
+  };
+
+  /** ---------------------- Domain: Colli ---------------------- */
+  const Colli = {
+    list(){ return Store.state.colli; },
+    create({patientId, orderId, numero, note}){
+      if(!patientId || !orderId){ toast("Seleziona paziente e ordine.", "warning"); return null; }
+      const id = "C" + Store.state.meta.nextIds.collo++;
+      const rec = { id, patientId, numero:Number(numero||1), orderIds:[orderId], note:note||"", createdAt: U.nowISO() };
+      Store.state.colli.unshift(rec);
+      Storage.save();
+      audit("COLLO_CREATE", `${id} → ${orderId}`);
+      UI.renderAll();
+      return rec;
+    }
+  };
+
+  /** ---------------------- Domain: Labels ---------------------- */
+  const Labels = {
+    getSession(date){
+      return Store.state.labelSessions.find(s=>s.date===date) || null;
+    },
+    upsert(date){
+      if(!date){ toast("Seleziona una data.", "warning"); return null; }
+      let s = Labels.getSession(date);
+      if(!s){
+        s = {date, slots:Array.from({length:10},()=>({orderId:null,text:null})), updatedAt: U.nowISO()};
+        Store.state.labelSessions.push(s);
+        Storage.save();
+        audit("LABEL_SESSION_CREATE", date);
+      }
+      Store.selectedLabelSessionDate = date;
+      UI.renderLabels();
+      return s;
+    },
+    remove(date){
+      if(!date) return;
+      Store.state.labelSessions = Store.state.labelSessions.filter(s=>s.date!==date);
+      if(Store.selectedLabelSessionDate===date) Store.selectedLabelSessionDate=null;
+      Storage.save();
+      audit("LABEL_SESSION_DELETE", date);
+      UI.renderLabels();
+    },
+    setSlot(idx, orderId){
+      const date = Store.selectedLabelSessionDate;
+      const s = Labels.getSession(date);
+      if(!s) return;
+      const o = Orders.get(orderId);
+      if(!o){ toast("Ordine non trovato.", "error"); return; }
+      s.slots[idx] = {orderId:o.id, text:null};
+      s.updatedAt = U.nowISO();
+      Storage.save();
+      audit("LABEL_SLOT_SET", `${date} slot ${idx+1} → ${o.id}`);
+      UI.renderLabels();
+    },
+    setSlotText(idx, textValue){
+      const date = Store.selectedLabelSessionDate;
+      const s = Labels.getSession(date);
+      if(!s) return;
+      const t = String(textValue||"").trim();
+      if(!t){ toast("Inserisci un testo etichetta.", "warning"); return; }
+      s.slots[idx] = {orderId:null, text:t};
+      s.updatedAt = U.nowISO();
+      Storage.save();
+      audit("LABEL_SLOT_TEXT", `${date} slot ${idx+1}`);
+      UI.renderLabels();
+    },
+    clear(){
+      const date = Store.selectedLabelSessionDate;
+      const s = Labels.getSession(date);
+      if(!s) return;
+      s.slots = Array.from({length:10},()=>({orderId:null,text:null}));
+      s.updatedAt = U.nowISO();
+      Storage.save();
+      audit("LABEL_CLEAR", date);
+      UI.renderLabels();
+    }
+  };
+
+  /** ---------------------- Print ---------------------- */
+  const Print = {
+    page(html, title="Stampa"){
+      const w = window.open("", "_blank");
+      w.document.open();
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
+        <style>
+          body{font-family:Arial,sans-serif;margin:16px}
+          .row{display:flex;justify-content:space-between;gap:10px}
+          h1,h2,h3{margin:0 0 10px 0}
+          table{width:100%;border-collapse:collapse;margin-top:10px}
+          td,th{border:1px solid #ddd;padding:8px;font-size:12px}
+          .badge{display:inline-block;padding:2px 6px;border-radius:8px;background:#eee;font-weight:700}
+          @media print{button{display:none}}
+        </style></head><body>
+        <button onclick="window.print()">Stampa</button>
+        ${html}
+      </body></html>`);
+      w.document.close();
+      w.focus();
+    },
+    receipt(disp, picked){
+      const p = Patients.get(disp.patientId);
+      const rows = picked.map(x=>`<tr><td>${x.lot.prodotto}</td><td>${x.lot.codice}</td><td>${x.lot.lotto||"-"}</td><td>${x.lot.scadenza||"-"}</td><td>${x.take}</td></tr>`).join("");
+      Print.page(`
+        <h2>Ricevuta di erogazione</h2>
+        <div class="row">
+          <div><b>Paziente:</b> ${p.cognome} ${p.nome} (${p.id})</div>
+          <div><b>Data:</b> ${disp.createdAt.slice(0,10)} <span class="badge">${disp.id}</span></div>
+        </div>
+        <table>
+          <thead><tr><th>Prodotto</th><th>Codice</th><th>Lotto</th><th>Scadenza</th><th>Quantità</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p><b>Note:</b> ${U.safeText(disp.note)}</p>
+      `, "Ricevuta erogazione");
+    },
+    patientSummary(pid){
+      const p = Patients.get(pid);
+      if(!p){ toast("Seleziona un paziente.", "warning"); return; }
+      const presc = Prescriptions.byPatient(pid);
+      const orders = Orders.byPatient(pid);
+      const lots = Store.state.inventoryLots.filter(l=>l.assignedPatientId===pid);
+      const html = `
+        <h2>Scheda paziente</h2>
+        <div><b>${p.cognome} ${p.nome}</b> • CF: ${p.cf} • Tel: ${p.tel||"-"} • Email: ${p.email||"-"}</div>
+        <p><b>Indirizzo:</b> ${U.safeText(p.indirizzo)}</p>
+        <h3>Prescrizioni</h3>
+        <table><thead><tr><th>ID</th><th>Data</th><th>Tipo</th><th>Prodotto</th><th>Q.tà</th><th>PSM2</th></tr></thead>
+        <tbody>${presc.map(r=>`<tr><td>${r.id}</td><td>${r.data}</td><td>${r.tipo}</td><td>${r.prodotto}</td><td>${r.qta}</td><td>${r.psm2}</td></tr>`).join("")}</tbody></table>
+        <h3>Ordini</h3>
+        <table><thead><tr><th>ID</th><th>Ritiro</th><th>Prodotto</th><th>Q.tà</th><th>Stato</th></tr></thead>
+        <tbody>${orders.map(o=>`<tr><td>${o.id}</td><td>${o.ritiro}</td><td>${o.prodotto}</td><td>${o.qta}</td><td>${o.stato}</td></tr>`).join("")}</tbody></table>
+        <h3>Lotti assegnati</h3>
+        <table><thead><tr><th>ID</th><th>Prodotto</th><th>Codice</th><th>Lotto</th><th>Scadenza</th><th>Q.tà</th></tr></thead>
+        <tbody>${lots.map(l=>`<tr><td>${l.id}</td><td>${l.prodotto}</td><td>${l.codice}</td><td>${l.lotto||"-"}</td><td>${l.scadenza||"-"}</td><td>${l.qta}</td></tr>`).join("")}</tbody></table>
+      `;
+      Print.page(html, "Scheda paziente");
+    },
+    orderLabels(orderIds){
+      const orders = orderIds.map(id=>Orders.get(id)).filter(Boolean);
+      if(!orders.length){ toast("Seleziona almeno un ordine.", "warning"); return; }
+      const blocks = orders.map(o=>{
+        const p = Patients.get(o.patientId);
+        return `<div style="border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0">
+          <div><b>Ordine ${o.id}</b> • Ritiro: ${o.ritiro}</div>
+          <div><b>Paziente:</b> ${p.cognome} ${p.nome} (${p.id})</div>
+          <div><b>Prodotto:</b> ${o.prodotto} • Q.tà: ${o.qta}</div>
+          <div><b>Stato:</b> ${o.stato}</div>
+        </div>`;
+      }).join("");
+      Print.page(`<h2>Etichette ordini</h2>${blocks}`, "Etichette ordini");
+    },
+    labelSheet(session){
+      const esc = (s)=> (s==null?"":U.escapeHtml(String(s)));
+      const labelsHtml = session.slots.map((slot, i)=>{
+        let content = "";
+        if(slot && slot.text && !slot.orderId){
+          // manual/free label
+          content = `<div style="font-size:11px;line-height:1.2">${esc(slot.text).replace(/\n/g,'<br>')}</div>`;
+        } else if(slot && slot.orderId){
+          const o = Orders.get(slot.orderId);
+          if(o){
+            const p = Patients.get(o.patientId) || {nome:"",cognome:""};
+            content = `
+              <div style="font-size:12px;line-height:1.2">
+                <div><b>${esc(p.cognome)} ${esc(p.nome)}</b></div>
+                <div>Ordine: <b>${esc(o.id)}</b> • Ritiro: ${esc(o.ritiro)}</div>
+                <div>${esc(o.prodotto)} (x${esc(o.qta)})</div>
+              </div>`;
+          } else {
+            content = `<div style="font-size:11px;color:#b00">Ordine mancante</div>`;
+          }
+        }
+        return `<div class="etichetta">${content}</div>`;
+      }).join("");
+      const html = `<div class="foglio-page"><div class="container">${labelsHtml}</div></div>`;
+      const title = `Foglio etichette — ${session.date}`;
+      const w = window.open('', '', 'width=900,height=700');
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
+        <style>
+          @page { size: A4 portrait; margin: 6mm 0 6mm 0; }
+          body { margin: 0; padding: 0; font-family: Arial, sans-serif; }
+          .foglio-page { page-break-after: always; }
+          .foglio-page:last-child { page-break-after: avoid; }
+          .container { display: flex; flex-wrap: wrap; width: 210mm; }
+          .etichetta {
+            width: 105mm; height: 57mm; padding: 5mm;
+            border: 1px dashed #ccc; box-sizing: border-box;
+            overflow: hidden; font-size: 10px; font-family: Arial, sans-serif;
+          }
+          @media print { .etichetta { border: none; } }
+        </style>
+      </head><body>${html}</body></html>`);
+      w.document.close();
+      w.focus();
+      w.print();
+    },
+
+    colloLabel(colloId){
+      const c = Store.state.colli.find(x=>x.id===colloId);
+      if(!c) return;
+      const p = Patients.get(c.patientId);
+      const orders = c.orderIds.map(id=>Orders.get(id)).filter(Boolean);
+      Print.page(`<h2>Etichetta collo</h2>
+        <div><b>Collo:</b> ${c.id} • N°: ${c.numero} • Data: ${c.createdAt.slice(0,10)}</div>
+        <div><b>Paziente:</b> ${p.cognome} ${p.nome} (${p.id})</div>
+        <h3>Ordini inclusi</h3>
+        <ul>${orders.map(o=>`<li>${o.id} — ${o.prodotto} x${o.qta} (Ritiro ${o.ritiro})</li>`).join("")}</ul>
+        <p><b>Note:</b> ${U.safeText(c.note)}</p>`, "Etichetta collo");
+    }
+  };
+
+  /** ---------------------- Alerts engine ---------------------- */
+  const Alerts = {
+    compute(){
+      const out = [];
+      // scadenze lotti entro 30 giorni
+      const exp = Store.state.inventoryLots
+        .filter(l=>l.qta>0 && l.scadenza)
+        .map(l=>({l, d:U.daysFromToday(l.scadenza)}))
+        .filter(x=>x.d!==null && x.d>=0 && x.d<=30)
+        .sort((a,b)=>a.d-b.d);
+      if(exp.length){
+        out.push({type:"warning", title:"Scadenze imminenti", items: exp.slice(0,8).map(x=>`${x.l.prodotto} (${x.l.codice}) lotto ${x.l.lotto||"-"} scade tra ${x.d}g`)});
+      }
+      // ordini richiesti e non arrivati (INVIATO/PARZIALE) senza lotto collegato
+      const openOrders = Store.state.orders.filter(o=>["INVIATO","PARZIALE","BOZZA"].includes(o.stato));
+      const notArrived = openOrders.filter(o=>!Store.state.inventoryLots.some(l=>l.linkedOrderId===o.id));
+      if(notArrived.length){
+        out.push({type:"info", title:"Richiesto e non arrivato", items:notArrived.slice(0,8).map(o=>`${o.id} — ${o.prodotto} (${o.ritiro})`)});
+      }
+      // arrivato ma non associato (lotto libero)
+      const freeLots = Store.state.inventoryLots.filter(l=>l.qta>0 && l.assignedPatientId===null);
+      if(freeLots.length){
+        out.push({type:"warning", title:"Arrivato ma non associato", items:freeLots.slice(0,8).map(l=>`${l.id} — ${l.prodotto} (${l.codice}) q.tà ${l.qta}`)});
+      }
+      // ordine completo per utente (semplice: se ha almeno 1 lotto collegato e stato COMPLETO)
+      const complete = Store.state.orders.filter(o=>o.stato==="COMPLETO");
+      if(complete.length){
+        out.push({type:"success", title:"Ordini completati", items:complete.slice(0,8).map(o=>`${o.id} — ${o.prodotto}`)});
+      }
+      return out;
+    }
+  };
+
+  /** ---------------------- UI ---------------------- */
+  
+  // === Searchable Select (combobox) ===
+  const SearchableSelect = {
+    enhanceAll(root=document){
+      const selects = Array.from(root.querySelectorAll("select"))
+        .filter(s => !s.multiple && !s.dataset.noSearch && s.size <= 1);
+      selects.forEach(s => this.enhance(s));
+    },
+    enhance(select){
+      if(!select || select.dataset.ssEnhanced === "1") return;
+      // Skip if select has very few options (optional) - keep enhancement anyway for consistency
+      const wrapper = document.createElement("div");
+      wrapper.className = "ss-wrapper";
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "ss-input";
+      input.autocomplete = "off";
+      input.spellcheck = false;
+
+      const dropdown = document.createElement("div");
+      dropdown.className = "ss-dropdown";
+
+      // Build items from options
+      const getOptions = () => Array.from(select.options).map((o, i) => ({
+        idx: i,
+        value: o.value,
+        text: (o.textContent || "").trim(),
+        disabled: o.disabled,
+        hidden: o.hidden
+      })).filter(o => !o.hidden);
+
+      let items = [];
+      let activeIndex = -1;
+
+      function syncInputToSelect(){
+        const selOpt = select.options[select.selectedIndex];
+        input.value = selOpt ? (selOpt.textContent || "").trim() : "";
+      }
+
+      function render(filterText=""){
+        const q = filterText.trim().toLowerCase();
+        items = getOptions().filter(o => !o.disabled).filter(o => q==="" || o.text.toLowerCase().includes(q));
+        dropdown.innerHTML = "";
+        activeIndex = -1;
+
+        if(items.length === 0){
+          const empty = document.createElement("div");
+          empty.className = "ss-item";
+          empty.style.cursor = "default";
+          empty.innerHTML = `<span>Nessun risultato</span><span class="ss-muted">↵ per chiudere</span>`;
+          dropdown.appendChild(empty);
+          return;
+        }
+
+        items.forEach((o, ix) => {
+          const el = document.createElement("div");
+          el.className = "ss-item";
+          el.dataset.ix = String(ix);
+          const isSelected = select.value === o.value;
+          el.innerHTML = `<span>${escapeHtml(o.text || "(vuoto)")}</span>${isSelected ? `<span class="ss-muted">selezionato</span>` : ``}`;
+          el.addEventListener("mousedown", (e)=>{ // mousedown to prevent blur before click
+            e.preventDefault();
+            choose(ix);
+          });
+          dropdown.appendChild(el);
+        });
+      }
+
+      function open(){
+        render(input.value);
+        dropdown.style.display = "block";
+      }
+
+      function close(){
+        dropdown.style.display = "none";
+        activeIndex = -1;
+      }
+
+      function highlight(ix){
+        const els = Array.from(dropdown.querySelectorAll(".ss-item"));
+        els.forEach(el => el.classList.remove("active"));
+        if(ix < 0 || ix >= els.length) return;
+        els[ix].classList.add("active");
+        activeIndex = ix;
+        // ensure visible
+        const el = els[ix];
+        const top = el.offsetTop, bottom = top + el.offsetHeight;
+        const viewTop = dropdown.scrollTop, viewBottom = viewTop + dropdown.clientHeight;
+        if(top < viewTop) dropdown.scrollTop = top;
+        else if(bottom > viewBottom) dropdown.scrollTop = bottom - dropdown.clientHeight;
+      }
+
+      function choose(ix){
+        if(ix < 0 || ix >= items.length) return;
+        const chosen = items[ix];
+        select.value = chosen.value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        syncInputToSelect();
+        close();
+      }
+
+      function escapeHtml(s){
+        return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      }
+
+      // Insert wrapper before select and move select inside
+      select.parentNode.insertBefore(wrapper, select);
+      wrapper.appendChild(input);
+      wrapper.appendChild(dropdown);
+      wrapper.appendChild(select);
+
+      select.classList.add("ss-select");
+      select.dataset.ssEnhanced = "1";
+
+      // initial value
+      syncInputToSelect();
+
+      // events
+      input.addEventListener("focus", open);
+      input.addEventListener("click", open);
+      input.addEventListener("input", ()=> open());
+      input.addEventListener("keydown", (e)=>{
+        if(dropdown.style.display !== "block" && (e.key==="ArrowDown" || e.key==="ArrowUp")){
+          open();
+        }
+        if(e.key==="ArrowDown"){
+          e.preventDefault();
+          highlight(Math.min(activeIndex + 1, dropdown.querySelectorAll(".ss-item").length - 1));
+        } else if(e.key==="ArrowUp"){
+          e.preventDefault();
+          highlight(Math.max(activeIndex - 1, 0));
+        } else if(e.key==="Enter"){
+          if(dropdown.style.display === "block" && activeIndex >= 0 && items.length){
+            e.preventDefault();
+            choose(activeIndex);
+          } else {
+            close();
+          }
+        } else if(e.key==="Escape"){
+          close();
+          input.blur();
+        }
+      });
+
+      input.addEventListener("blur", ()=>{
+        // allow click selection
+        setTimeout(()=>{
+          close();
+          // restore to selected option if typed text not matching any option exactly
+          const txt = input.value.trim().toLowerCase();
+          const opt = Array.from(select.options).find(o => (o.textContent||"").trim().toLowerCase()===txt);
+          if(opt){
+            select.value = opt.value;
+            select.dispatchEvent(new Event("change", { bubbles:true }));
+          }
+          syncInputToSelect();
+        }, 120);
+      });
+
+      select.addEventListener("change", syncInputToSelect);
+    },
+    enhanceWithin(container){
+      if(!container) return;
+      this.enhanceAll(container);
+    }
+  };
+
+const UI = {
+    chartOrders:null, chartDisp:null,
+
+    init(){
+      UI.bindTabs();
+      UI.bindTopbar();
+      UI.bindPatients();
+      UI.bindPrescriptions();
+      UI.bindOrders();
+      UI.bindInventory();
+      UI.bindLabels();
+      UI.bindColli();
+      UI.bindStats();
+      UI.bindDatabase();
+
+      // clock
+      setInterval(()=>{ document.getElementById("now").textContent = new Date().toLocaleString("it-IT"); }, 1000);
+
+      UI.renderAll();
+      toast("Sistema avviato (v4 refactor).", "success");
+    },
+
+    bindTabs(){
+      document.getElementById("tabs").addEventListener("click", (e)=>{
+        const t = e.target.closest(".tab");
+        if(!t) return;
+        UI.showTab(t.dataset.tab);
+      });
+      document.getElementById("btnGoDashboard").addEventListener("click", ()=>UI.showTab("dashboard"));
+    },
+
+    showTab(id){
+      document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active", x.dataset.tab===id));
+      document.querySelectorAll(".tab-content").forEach(x=>x.classList.toggle("active", x.id===id));
+      // renders on entry
+      if(id==="statistiche") UI.renderStats();
+      if(id==="database") UI.renderDbStatus();
+      if(id==="magazzino") UI.renderInventory();
+      SearchableSelect.enhanceWithin(document.getElementById(id));
+    },
+
+    bindTopbar(){
+      document.getElementById("btnBackup").addEventListener("click", ()=>UI.exportData());
+      document.getElementById("btnImport").addEventListener("click", ()=>UI.importData());
+      document.getElementById("btnReset").addEventListener("click", ()=>UI.resetData());
+
+      document.getElementById("btnQuickRicetta").addEventListener("click", ()=>{ UI.showTab("prescrizioni"); });
+      document.getElementById("btnQuickOrdine").addEventListener("click", ()=>{ UI.showTab("ordini"); });
+      document.getElementById("btnQuickCarico").addEventListener("click", ()=>{ UI.showTab("magazzino"); document.getElementById("inv_prodotto").focus(); });
+      document.getElementById("btnQuickEroga").addEventListener("click", ()=>{ UI.showTab("magazzino"); document.getElementById("d_paziente").focus(); });
+
+      // global search: if matches CF/nome/cognome -> select patient
+      const gs = document.getElementById("globalSearch");
+      gs.addEventListener("input", ()=>{
+        const q = gs.value.trim().toLowerCase();
+        if(q.length<2) return;
+        const p = Store.state.patients.find(p=>(p.cf||"").toLowerCase().includes(q) || (p.nome||"").toLowerCase().includes(q) || (p.cognome||"").toLowerCase().includes(q));
+        if(p){
+          Store.selectedPatientId = p.id;
+          UI.showTab("dashboard");
+          UI.renderDashboard();
+        }
+      });
+    },
+
+    exportData(){
+      Storage.save();
+      const data = JSON.stringify(Store.state, null, 2);
+      U.download("ASFO_backup_v4.json", data);
+      toast("Backup scaricato.", "success");
+    },
+    importData(){
+      const inp = document.createElement("input");
+      inp.type="file"; inp.accept=".json,application/json";
+      inp.onchange = async () => {
+        const file = inp.files?.[0];
+        if(!file) return;
+        try{
+          const txt = await file.text();
+          const raw = JSON.parse(txt);
+          Store.state = Storage.migrate(raw);
+          Storage.save();
+          audit("IMPORT", file.name);
+          UI.renderAll();
+          toast("Import completato.", "success");
+        }catch(e){
+          console.error(e);
+          toast("Import fallito: file non valido.", "error");
+        }
+      };
+      inp.click();
+    },
+    resetData(){
+      if(!confirm("Confermi RESET completo dei dati locali?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      Store.state = Storage.empty();
+      Store.selectedPatientId = null;
+      Store.selectedLabelSessionDate = null;
+      Storage.save();
+      audit("RESET", "Reset completo");
+      UI.renderAll();
+      toast("Reset completato.", "success");
+    },
+
+    /** ------ Patients UI ------ */
+    patientEditingId: null,
+
+    bindPatients(){
+      document.getElementById("btnNewPatient").addEventListener("click", ()=>{ UI.showTab("pazienti"); UI.clearPatientForm(); });
+      document.getElementById("btnPatientsNew").addEventListener("click", ()=>{ UI.clearPatientForm(); });
+      document.getElementById("btnPatientsClear").addEventListener("click", ()=>UI.clearPatientForm());
+      document.getElementById("btnPatientsSave").addEventListener("click", ()=>UI.savePatientForm());
+      document.getElementById("btnPatientsReload").addEventListener("click", ()=>UI.renderPatients());
+      document.getElementById("patientsFilter").addEventListener("input", ()=>UI.renderPatients());
+      document.getElementById("btnPatientsPrint").addEventListener("click", ()=>UI.printPatients());
+      document.getElementById("btnRefreshDash").addEventListener("click", ()=>UI.renderDashboard());
+    },
+
+    clearPatientForm(){
+      UI.patientEditingId = null;
+      for(const id of ["p_nome","p_cognome","p_cf","p_nascita","p_tel","p_email","p_indirizzo","p_note"]) document.getElementById(id).value="";
+      document.getElementById("patientEditingHint").textContent = "Creazione nuovo paziente.";
+    },
+    savePatientForm(){
+      const data = {
+        id: UI.patientEditingId,
+        nome: document.getElementById("p_nome").value,
+        cognome: document.getElementById("p_cognome").value,
+        cf: document.getElementById("p_cf").value,
+        nascita: document.getElementById("p_nascita").value,
+        tel: document.getElementById("p_tel").value,
+        email: document.getElementById("p_email").value,
+        indirizzo: document.getElementById("p_indirizzo").value,
+        note: document.getElementById("p_note").value
+      };
+      const rec = Patients.upsert(data);
+      if(!rec) return;
+      Store.selectedPatientId = rec.id;
+      UI.clearPatientForm();
+      UI.renderAll();
+      toast("Paziente salvato.", "success");
+      UI.showTab("dashboard");
+    },
+    editPatient(id){
+      const p = Patients.get(id);
+      if(!p) return;
+      UI.patientEditingId = id;
+      document.getElementById("p_nome").value = p.nome;
+      document.getElementById("p_cognome").value = p.cognome;
+      document.getElementById("p_cf").value = p.cf;
+      document.getElementById("p_nascita").value = p.nascita;
+      document.getElementById("p_tel").value = p.tel;
+      document.getElementById("p_email").value = p.email;
+      document.getElementById("p_indirizzo").value = p.indirizzo;
+      document.getElementById("p_note").value = p.note;
+      document.getElementById("patientEditingHint").textContent = `Modifica in corso: ${p.cognome} ${p.nome} (${p.id})`;
+      UI.showTab("pazienti");
+    },
+    printPatients(){
+      const rows = Store.state.patients
+        .map(p=>`<tr><td>${p.id}</td><td>${p.cognome}</td><td>${p.nome}</td><td>${p.cf}</td><td>${p.tel||"-"}</td></tr>`).join("");
+      Print.page(`<h2>Elenco pazienti</h2>
+        <table><thead><tr><th>ID</th><th>Cognome</th><th>Nome</th><th>CF</th><th>Telefono</th></tr></thead>
+        <tbody>${rows}</tbody></table>`, "Elenco pazienti");
+    },
+
+    /** ------ Prescriptions UI ------ */
+    bindPrescriptions(){
+      document.getElementById("btnDashNewPresc").addEventListener("click", ()=>UI.showTab("prescrizioni"));
+      document.getElementById("btnPrescNew").addEventListener("click", ()=>UI.clearPrescForm());
+      document.getElementById("btnPrescClear").addEventListener("click", ()=>UI.clearPrescForm());
+      document.getElementById("btnPrescSave").addEventListener("click", ()=>UI.savePrescForm());
+      document.getElementById("btnPrescReload").addEventListener("click", ()=>UI.renderPrescriptions());
+      document.getElementById("btnPrescPrint").addEventListener("click", ()=>UI.printPrescriptions());
+      document.getElementById("prescFilterPatient").addEventListener("change", ()=>UI.renderPrescriptions());
+      document.getElementById("prescFilterScad").addEventListener("change", ()=>UI.renderPrescriptions());
+    },
+    clearPrescForm(){
+      document.getElementById("pr_data").value = U.today();
+      document.getElementById("pr_scadenza").value = "";
+      document.getElementById("pr_tipo").value = "FARMACO";
+      document.getElementById("pr_psm2").value = "BOZZA";
+      for(const id of ["pr_prodotto","pr_codice","pr_qta","pr_qta_mese","pr_note"]) {
+        const el = document.getElementById(id);
+        if(el.type==="number") el.value = el.id==="pr_qta" ? 1 : 0;
+        else el.value = "";
+      }
+      // auto patient
+      if(Store.selectedPatientId) document.getElementById("pr_paziente").value = Store.selectedPatientId;
+    },
+    savePrescForm(){
+      const rec = Prescriptions.create({
+        patientId: document.getElementById("pr_paziente").value,
+        data: document.getElementById("pr_data").value,
+        scadenza: document.getElementById("pr_scadenza").value,
+        punto: document.getElementById("pr_punto").value,
+        tipo: document.getElementById("pr_tipo").value,
+        psm2: document.getElementById("pr_psm2").value,
+        prodotto: document.getElementById("pr_prodotto").value,
+        codice: document.getElementById("pr_codice").value,
+        qta: document.getElementById("pr_qta").value,
+        qtaMese: document.getElementById("pr_qta_mese").value,
+        note: document.getElementById("pr_note").value
+      });
+      if(!rec) return;
+      Store.selectedPatientId = rec.patientId;
+      UI.renderAll();
+      toast("Prescrizione salvata.", "success");
+      UI.showTab("dashboard");
+    },
+    printPrescriptions(){
+      const list = UI.getFilteredPrescriptions();
+      const rows = list.map(r=>{
+        const p = Patients.get(r.patientId);
+        return `<tr><td>${p.cognome} ${p.nome}</td><td>${r.data}</td><td>${r.tipo}</td><td>${r.prodotto}</td><td>${r.codice||"-"}</td><td>${r.qta}</td><td>${r.psm2}</td></tr>`;
+      }).join("");
+      Print.page(`<h2>Prescrizioni</h2>
+        <table><thead><tr><th>Paziente</th><th>Data</th><th>Tipo</th><th>Prodotto</th><th>Codice</th><th>Q.tà</th><th>PSM2</th></tr></thead>
+        <tbody>${rows}</tbody></table>`, "Prescrizioni");
+    },
+
+    /** ------ Orders UI ------ */
+    bindOrders(){
+      document.getElementById("btnDashNewOrder").addEventListener("click", ()=>UI.showTab("ordini"));
+      document.getElementById("btnOrderNew").addEventListener("click", ()=>UI.clearOrderForm());
+      document.getElementById("btnOrderClear").addEventListener("click", ()=>UI.clearOrderForm());
+      document.getElementById("btnOrderSave").addEventListener("click", ()=>UI.saveOrderForm());
+      document.getElementById("btnOrdersReload").addEventListener("click", ()=>UI.renderOrders());
+      document.getElementById("btnOrdersPrint").addEventListener("click", ()=>UI.printOrders());
+      document.getElementById("ordersFilterPatient").addEventListener("change", ()=>UI.renderOrders());
+      document.getElementById("ordersFilterState").addEventListener("change", ()=>UI.renderOrders());
+      document.getElementById("o_paziente").addEventListener("change", ()=>UI.populateOrderFromPresc());
+    },
+    clearOrderForm(){
+      document.getElementById("o_ritiro").value = U.today();
+      document.getElementById("o_stato").value = "BOZZA";
+      for(const id of ["o_prodotto","o_codice","o_qta","o_note"]) {
+        const el = document.getElementById(id);
+        if(el.type==="number") el.value = 1; else el.value = "";
+      }
+      if(Store.selectedPatientId) document.getElementById("o_paziente").value = Store.selectedPatientId;
+      UI.populateOrderFromPresc();
+    },
+    populateOrderFromPresc(){
+      const pid = document.getElementById("o_paziente").value;
+      const sel = document.getElementById("o_da_presc");
+      sel.innerHTML = `<option value="">(nessuna)</option>`;
+      Prescriptions.byPatient(pid).forEach(r=>{
+        const opt = document.createElement("option");
+        opt.value = r.id;
+        opt.textContent = `${r.id} • ${r.tipo} • ${r.prodotto} (${r.codice||"-"})`;
+        sel.appendChild(opt);
+      });
+      sel.onchange = () => {
+        const pr = Prescriptions.get(sel.value);
+        if(!pr) return;
+        document.getElementById("o_prodotto").value = pr.prodotto;
+        document.getElementById("o_codice").value = pr.codice;
+        document.getElementById("o_qta").value = pr.qta;
+      };
+    },
+    saveOrderForm(){
+      const rec = Orders.create({
+        patientId: document.getElementById("o_paziente").value,
+        ritiro: document.getElementById("o_ritiro").value,
+        stato: document.getElementById("o_stato").value,
+        fromPrescriptionId: document.getElementById("o_da_presc").value,
+        prodotto: document.getElementById("o_prodotto").value,
+        codice: document.getElementById("o_codice").value,
+        qta: document.getElementById("o_qta").value,
+        note: document.getElementById("o_note").value
+      });
+      if(!rec) return;
+      Store.selectedPatientId = rec.patientId;
+      UI.renderAll();
+      toast("Ordine salvato.", "success");
+      UI.showTab("dashboard");
+    },
+    printOrders(){
+      const list = UI.getFilteredOrders();
+      const rows = list.map(o=>{
+        const p = Patients.get(o.patientId);
+        return `<tr><td>${o.id}</td><td>${p.cognome} ${p.nome}</td><td>${o.createdAt.slice(0,10)}</td><td>${o.ritiro}</td><td>${o.prodotto}</td><td>${o.qta}</td><td>${o.stato}</td></tr>`;
+      }).join("");
+      Print.page(`<h2>Ordini</h2>
+        <table><thead><tr><th>ID</th><th>Paziente</th><th>Creazione</th><th>Ritiro</th><th>Prodotto</th><th>Q.tà</th><th>Stato</th></tr></thead>
+        <tbody>${rows}</tbody></table>`, "Ordini");
+    },
+
+    /** ------ Inventory & Dispense UI ------ */
+    bindInventory(){
+      document.getElementById("btnDashCarico").addEventListener("click", ()=>UI.showTab("magazzino"));
+      document.getElementById("btnDashEroga").addEventListener("click", ()=>UI.showTab("magazzino"));
+      document.getElementById("btnInvNew").addEventListener("click", ()=>UI.clearInvForm());
+      document.getElementById("btnInvClear").addEventListener("click", ()=>UI.clearInvForm());
+      document.getElementById("btnInvSave").addEventListener("click", ()=>UI.saveInvForm());
+      document.getElementById("btnInvReload").addEventListener("click", ()=>UI.renderInventory());
+      document.getElementById("invFilter").addEventListener("input", ()=>UI.renderInventory());
+
+      document.getElementById("btnDispenseNew").addEventListener("click", ()=>UI.clearDispenseForm());
+      document.getElementById("btnDispenseClear").addEventListener("click", ()=>UI.clearDispenseForm());
+      document.getElementById("btnDispenseDo").addEventListener("click", ()=>UI.doDispense());
+
+      document.getElementById("d_paziente").addEventListener("change", ()=>UI.refreshDispenseLots());
+      document.getElementById("d_tipo").addEventListener("change", ()=>UI.refreshDispenseLots());
+      document.getElementById("d_codice").addEventListener("input", ()=>UI.refreshDispenseLots());
+      document.getElementById("d_prodotto").addEventListener("input", ()=>UI.refreshDispenseLots());
+    },
+    clearInvForm(){
+      document.getElementById("inv_tipo").value = "PRESIDIO";
+      for(const id of ["inv_prodotto","inv_codice","inv_lotto","inv_scadenza","inv_note"]) document.getElementById(id).value="";
+      document.getElementById("inv_qta").value = 1;
+      if(Store.selectedPatientId) document.getElementById("inv_paziente").value = Store.selectedPatientId; else document.getElementById("inv_paziente").value = "";
+      document.getElementById("inv_ordine").value = "";
+    },
+    saveInvForm(){
+      const rec = Inventory.create({
+        tipo: document.getElementById("inv_tipo").value,
+        prodotto: document.getElementById("inv_prodotto").value,
+        codice: document.getElementById("inv_codice").value,
+        lotto: document.getElementById("inv_lotto").value,
+        scadenza: document.getElementById("inv_scadenza").value,
+        qta: document.getElementById("inv_qta").value,
+        assignedPatientId: document.getElementById("inv_paziente").value || null,
+        linkedOrderId: document.getElementById("inv_ordine").value || null,
+        note: document.getElementById("inv_note").value
+      });
+      if(!rec) return;
+      UI.clearInvForm();
+      UI.renderAll();
+      toast("Carico registrato.", "success");
+    },
+    clearDispenseForm(){
+      document.getElementById("d_tipo").value="PRESIDIO";
+      for(const id of ["d_prodotto","d_codice","d_note"]) document.getElementById(id).value="";
+      document.getElementById("d_qta").value = 1;
+      if(Store.selectedPatientId) document.getElementById("d_paziente").value = Store.selectedPatientId;
+      UI.refreshDispenseLots();
+      document.getElementById("dispenseHint").textContent = "Se FARMACO/SENSORE seleziona lotto (consigliato). In assenza, usa FEFO.";
+    },
+    refreshDispenseLots(){
+      const pid = document.getElementById("d_paziente").value;
+      const tipo = document.getElementById("d_tipo").value;
+      const prod = document.getElementById("d_prodotto").value;
+      const code = document.getElementById("d_codice").value;
+      const sel = document.getElementById("d_lotto");
+      sel.innerHTML = `<option value="">(auto FEFO)</option>`;
+      const lots = Store.state.inventoryLots.filter(l=>l.qta>0 && l.tipo===tipo && l.codice===code && (l.assignedPatientId===pid || l.assignedPatientId===null));
+      lots.sort((a,b)=>{
+        const ad = a.scadenza ? new Date(a.scadenza) : new Date("2100-01-01");
+        const bd = b.scadenza ? new Date(b.scadenza) : new Date("2100-01-01");
+        return ad-bd;
+      });
+      lots.slice(0,40).forEach(l=>{
+        const opt = document.createElement("option");
+        opt.value = l.lotto || "";
+        opt.textContent = `${l.id} • lotto ${l.lotto||"-"} • scad ${l.scadenza||"-"} • q.tà ${l.qta} • ${l.assignedPatientId?("ASS. "+l.assignedPatientId):"LIBERO"}`;
+        sel.appendChild(opt);
+      });
+    },
+    doDispense(){
+      const rec = Dispense.create({
+        patientId: document.getElementById("d_paziente").value,
+        tipo: document.getElementById("d_tipo").value,
+        prodotto: document.getElementById("d_prodotto").value,
+        codice: document.getElementById("d_codice").value,
+        qta: document.getElementById("d_qta").value,
+        lotto: document.getElementById("d_lotto").value,
+        note: document.getElementById("d_note").value
+      });
+      if(!rec) return;
+      UI.clearDispenseForm();
+      toast("Erogazione registrata + ricevuta generata.", "success");
+    },
+
+    /** ------ Labels UI ------ */
+    bindLabels(){
+      document.getElementById("btnDashLabels").addEventListener("click", ()=>UI.showTab("stampaPersonalizzata"));
+      const __btnLabCreate = document.getElementById("btnLabCreate");
+
+      if(__btnLabCreate) __btnLabCreate.addEventListener("click", ()=>{
+        const d = document.getElementById("lab_date").value;
+        Labels.upsert(d);
+      });
+      const __btnLabDelete = document.getElementById("btnLabDelete");
+
+      if(__btnLabDelete) __btnLabDelete.addEventListener("click", ()=>{
+        const d = Store.selectedLabelSessionDate || document.getElementById("lab_date").value;
+        if(!d){ toast("Seleziona data.", "warning"); return; }
+        if(confirm("Eliminare la sessione?")) Labels.remove(d);
+      });
+      const __btnLabSave = document.getElementById("btnLabSave");
+
+      if(__btnLabSave) __btnLabSave.addEventListener("click", ()=>{
+        if(!Store.selectedLabelSessionDate){ toast("Nessuna sessione aperta.", "warning"); return; }
+        Storage.save();
+        toast("Sessione salvata.", "success");
+      });
+
+      const __btnLabAddManual = document.getElementById("btnLabAddManual");
+
+
+      if(__btnLabAddManual) __btnLabAddManual.addEventListener("click", ()=>{
+        const t = (document.getElementById("labManualText").value||"").trim();
+        if(!Store.selectedLabelSessionDate){ toast("Crea/apri una sessione prima.", "warning"); return; }
+        const s = Labels.getSession(Store.selectedLabelSessionDate);
+        if(!s) return;
+        const idx = s.slots.findIndex(x=>!x.orderId && !x.text);
+        if(idx<0){ toast("Foglio pieno (10 slot).", "warning"); return; }
+        Labels.setSlotText(idx, t);
+        document.getElementById("labManualText").value = "";
+      });
+      const __btnLabClear = document.getElementById("btnLabClear");
+
+      if(__btnLabClear) __btnLabClear.addEventListener("click", ()=>{
+        if(!Store.selectedLabelSessionDate){ toast("Nessuna sessione aperta.", "warning"); return; }
+        Labels.clear();
+      });
+      const __btnLabPrint = document.getElementById("btnLabPrint");
+
+      if(__btnLabPrint) __btnLabPrint.addEventListener("click", ()=>{
+        const s = Labels.getSession(Store.selectedLabelSessionDate);
+        if(!s){ toast("Nessuna sessione aperta.", "warning"); return; }
+        Print.labelSheet(s);
+      });
+      const __lab_date = document.getElementById("lab_date");
+      if(__lab_date) __lab_date.value = U.today();
+    },
+
+    /** ------ Colli UI ------ */
+    currentColloOrders: [],
+    bindColli(){
+      document.getElementById("btnColloAdd").addEventListener("click", ()=>{
+        const pid = document.getElementById("c_paziente").value;
+        const oid = document.getElementById("c_ordine").value;
+        if(!pid || !oid){ toast("Seleziona paziente e ordine.", "warning"); return; }
+        UI.currentColloOrders.push(oid);
+        UI.currentColloOrders = Array.from(new Set(UI.currentColloOrders));
+        document.getElementById("colloHint").textContent = `Ordini nel collo corrente: ${UI.currentColloOrders.join(", ")}`;
+      });
+      document.getElementById("btnColloClose").addEventListener("click", ()=>{
+        const pid = document.getElementById("c_paziente").value;
+        if(!pid){ toast("Seleziona paziente.", "warning"); return; }
+        if(!UI.currentColloOrders.length){ toast("Aggiungi almeno un ordine.", "warning"); return; }
+        const id = "C" + Store.state.meta.nextIds.collo++;
+        const rec = { id, patientId: pid, numero: Number(document.getElementById("c_num").value||1), orderIds:[...UI.currentColloOrders], note: document.getElementById("c_note").value||"", createdAt: U.nowISO() };
+        Store.state.colli.unshift(rec);
+        Storage.save();
+        audit("COLLO_CREATE", `${id} ordini: ${rec.orderIds.join(",")}`);
+        UI.currentColloOrders = [];
+        document.getElementById("colloHint").textContent = "Collo completato.";
+        UI.renderAll();
+        Print.colloLabel(rec.id);
+      });
+      document.getElementById("c_paziente").addEventListener("change", ()=>UI.populateColliOrders());
+    },
+
+    /** ------ Stats & DB UI ------ */
+    bindStats(){
+      document.getElementById("btnStatsReload").addEventListener("click", ()=>UI.renderStats());
+    },
+    bindDatabase(){
+      document.getElementById("btnDbBackup").addEventListener("click", ()=>UI.exportData());
+      document.getElementById("btnDbImport").addEventListener("click", ()=>UI.importData());
+      document.getElementById("btnDbReset").addEventListener("click", ()=>UI.resetData());
+    },
+
+    /** ------ Renderers ------ */
+    renderAll(){
+      UI.populateSelects();
+      UI.renderPatients();
+      UI.renderPrescriptions();
+      UI.renderOrders();
+      UI.renderDashboard();
+      UI.renderInventory();
+      UI.renderPrint();
+      UI.renderLabels();
+      UI.renderColli();
+      UI.renderStatsMini();
+      UI.renderDbStatus();
+      UI.renderAudit();
+    },
+
+    populateSelects(){
+      const patientOptions = (includeEmpty=true) => {
+        const arr = [...Store.state.patients].sort((a,b)=>(a.cognome+a.nome).localeCompare(b.cognome+b.nome));
+        return (includeEmpty?`<option value="">-- Seleziona --</option>`:"") + arr.map(p=>`<option value="${p.id}">${p.cognome} ${p.nome} (${p.id})</option>`).join("");
+      };
+      // dashboard select
+      const dashSel = document.getElementById("dashPatientSelect");
+      dashSel.innerHTML = `<option value="">-- Seleziona paziente --</option>` + Store.state.patients
+        .sort((a,b)=>(a.cognome+a.nome).localeCompare(b.cognome+b.nome))
+        .map(p=>`<option value="${p.id}">${p.cognome} ${p.nome} • ${p.cf}</option>`).join("");
+      dashSel.value = Store.selectedPatientId || "";
+      dashSel.onchange = () => { Store.selectedPatientId = dashSel.value || null; UI.renderDashboard(); };
+
+      // typeahead dash search
+      const dashSearch = document.getElementById("dashPatientSearch");
+      dashSearch.oninput = () => {
+        const q = dashSearch.value.trim().toLowerCase();
+        if(q.length<2) return;
+        const p = Store.state.patients.find(p=>(p.cognome||"").toLowerCase().includes(q) || (p.nome||"").toLowerCase().includes(q) || (p.cf||"").toLowerCase().includes(q));
+        if(p){
+          Store.selectedPatientId = p.id;
+          dashSel.value = p.id;
+          UI.renderDashboard();
+        }
+      };
+
+      // patients selects
+      document.getElementById("pr_paziente").innerHTML = patientOptions();
+      document.getElementById("o_paziente").innerHTML = patientOptions();
+      document.getElementById("inv_paziente").innerHTML = patientOptions();
+      document.getElementById("d_paziente").innerHTML = patientOptions();
+      document.getElementById("prescFilterPatient").innerHTML = `<option value="">Tutti pazienti</option>` + Store.state.patients.map(p=>`<option value="${p.id}">${p.cognome} ${p.nome}</option>`).join("");
+      document.getElementById("ordersFilterPatient").innerHTML = `<option value="">Tutti pazienti</option>` + Store.state.patients.map(p=>`<option value="${p.id}">${p.cognome} ${p.nome}</option>`).join("");
+
+      // magazzino: ordini list
+      const invOrd = document.getElementById("inv_ordine");
+      invOrd.innerHTML = `<option value="">(nessuno)</option>` + Store.state.orders.map(o=>`<option value="${o.id}">${o.id} — ${o.prodotto} (${o.ritiro})</option>`).join("");
+
+      // colli selects
+      document.getElementById("c_paziente").innerHTML = patientOptions();
+      UI.populateColliOrders();
+
+      // carry selected patient into forms
+      if(Store.selectedPatientId){
+        for(const selId of ["pr_paziente","o_paziente","inv_paziente","d_paziente","c_paziente"]){
+          const el = document.getElementById(selId);
+          if(el && el.value==="") el.value = Store.selectedPatientId;
+        }
+      }
+
+      // dashboard quick buttons
+      document.getElementById("btnDashPrint").onclick = ()=>Print.patientSummary(Store.selectedPatientId);
+      document.getElementById("btnDashNewPresc").disabled = !Store.selectedPatientId;
+      document.getElementById("btnDashNewOrder").disabled = !Store.selectedPatientId;
+      document.getElementById("btnDashCarico").disabled = false;
+      document.getElementById("btnDashEroga").disabled = false;
+      document.getElementById("btnDashLabels").disabled = false;
+      document.getElementById("btnDashPrint").disabled = !Store.selectedPatientId;
+
+      document.getElementById("btnNewPatient").onclick = ()=>{ UI.showTab("pazienti"); UI.clearPatientForm(); };
+
+      // quick entry buttons
+      document.getElementById("btnQuickRicetta").disabled = Store.state.patients.length===0;
+      document.getElementById("btnQuickOrdine").disabled = Store.state.patients.length===0;
+      document.getElementById("btnQuickCarico").disabled = false;
+      document.getElementById("btnQuickEroga").disabled = Store.state.patients.length===0;
+    },
+
+    populateColliOrders(){
+      const pid = document.getElementById("c_paziente").value;
+      const sel = document.getElementById("c_ordine");
+      sel.innerHTML = `<option value="">-- Seleziona ordine --</option>` + Orders.byPatient(pid).map(o=>`<option value="${o.id}">${o.id} — ${o.prodotto} (${o.ritiro})</option>`).join("");
+    },
+
+    renderPatients(){
+      const q = document.getElementById("patientsFilter").value.trim().toLowerCase();
+      const list = Store.state.patients
+        .filter(p=>{
+          if(!q) return true;
+          return (p.nome||"").toLowerCase().includes(q) || (p.cognome||"").toLowerCase().includes(q) || (p.cf||"").toLowerCase().includes(q);
+        })
+        .sort((a,b)=>(a.cognome+a.nome).localeCompare(b.cognome+b.nome));
+      const body = document.getElementById("patientsBody");
+      body.innerHTML = list.map(p=>`
+        <tr>
+          <td>${p.nome}</td><td>${p.cognome}</td><td>${p.cf}</td><td>${p.nascita||"-"}</td><td>${p.tel||"-"}</td>
+          <td class="flex">
+            <button class="btn btn-info btn-small" data-act="p_edit" data-id="${p.id}"><i class="fa-solid fa-pen"></i></button>
+            <button class="btn btn-danger btn-small" data-act="p_del" data-id="${p.id}"><i class="fa-solid fa-trash"></i></button>
+            <button class="btn btn-primary btn-small" data-act="p_sel" data-id="${p.id}"><i class="fa-solid fa-check"></i></button>
+          </td>
+        </tr>`).join("") || `<tr><td colspan="6" class="muted">Nessun paziente.</td></tr>`;
+      body.onclick = (e)=>{
+        const btn = e.target.closest("button"); if(!btn) return;
+        const id = btn.dataset.id;
+        const act = btn.dataset.act;
+        if(act==="p_edit") UI.editPatient(id);
+        if(act==="p_del"){ if(confirm("Eliminare paziente?")) Patients.remove(id); }
+        if(act==="p_sel"){ Store.selectedPatientId = id; UI.showTab("dashboard"); UI.renderDashboard(); }
+      };
+    },
+
+    getFilteredPrescriptions(){
+      const pid = document.getElementById("prescFilterPatient").value;
+      const sc = document.getElementById("prescFilterScad").value;
+      let list = Store.state.prescriptions.slice();
+      if(pid) list = list.filter(x=>x.patientId===pid);
+      if(sc==="attive"){
+        list = list.filter(x=>!x.scadenza || U.daysFromToday(x.scadenza)===null || U.daysFromToday(x.scadenza)>=0);
+      }else if(sc==="scadute"){
+        list = list.filter(x=>x.scadenza && U.daysFromToday(x.scadenza)<0);
+      }else if(sc==="30" || sc==="60"){
+        const n = Number(sc);
+        list = list.filter(x=>x.scadenza && U.daysFromToday(x.scadenza)>=0 && U.daysFromToday(x.scadenza)<=n);
+      }
+      list.sort((a,b)=>new Date(b.data)-new Date(a.data));
+      return list;
+    },
+
+    renderPrescriptions(){
+      // set default values
+      if(!document.getElementById("pr_data").value) document.getElementById("pr_data").value = U.today();
+
+      const list = UI.getFilteredPrescriptions();
+      const body = document.getElementById("prescBody");
+      body.innerHTML = list.map(r=>{
+        const p = Patients.get(r.patientId);
+        const badge = r.psm2==="AUTORIZZATA" ? "b-success" : r.psm2==="RESPINTA" ? "b-danger" : r.psm2==="IN_AUTORIZZAZIONE" ? "b-warning" : "b-info";
+        return `<tr>
+          <td>${p?`${p.cognome} ${p.nome}`:"-"}</td>
+          <td>${r.data}</td>
+          <td>${r.tipo}</td>
+          <td>${r.prodotto}</td>
+          <td>${r.codice||"-"}</td>
+          <td>${r.qta}</td>
+          <td><span class="badge ${badge}">${r.psm2}</span></td>
+          <td class="flex">
+            <select data-act="psm2" data-id="${r.id}">
+              ${["BOZZA","IN_AUTORIZZAZIONE","AUTORIZZATA","RESPINTA","SCADUTA"].map(s=>`<option ${s===r.psm2?"selected":""}>${s}</option>`).join("")}
+            </select>
+            <button class="btn btn-danger btn-small" data-act="del" data-id="${r.id}"><i class="fa-solid fa-trash"></i></button>
+            <button class="btn btn-primary btn-small" data-act="to_order" data-id="${r.id}"><i class="fa-solid fa-cart-shopping"></i></button>
+          </td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="8" class="muted">Nessuna prescrizione.</td></tr>`;
+
+      body.onclick = (e)=>{
+        const btn = e.target.closest("button");
+        if(!btn) return;
+        const id = btn.dataset.id;
+        const act = btn.dataset.act;
+        if(act==="del"){ if(confirm("Eliminare prescrizione?")) Prescriptions.remove(id); }
+        if(act==="to_order"){
+          const pr = Prescriptions.get(id);
+          if(!pr) return;
+          Store.selectedPatientId = pr.patientId;
+          UI.showTab("ordini");
+          document.getElementById("o_paziente").value = pr.patientId;
+          UI.populateOrderFromPresc();
+          document.getElementById("o_da_presc").value = pr.id;
+          document.getElementById("o_prodotto").value = pr.prodotto;
+          document.getElementById("o_codice").value = pr.codice;
+          document.getElementById("o_qta").value = pr.qta;
+        }
+      };
+
+      body.onchange = (e)=>{
+        const sel = e.target.closest("select[data-act='psm2']");
+        if(!sel) return;
+        const id = sel.dataset.id;
+        Prescriptions.updatePsm2(id, sel.value);
+      };
+    },
+
+    getFilteredOrders(){
+      const pid = document.getElementById("ordersFilterPatient").value;
+      const st = document.getElementById("ordersFilterState").value;
+      let list = Store.state.orders.slice();
+      if(pid) list = list.filter(o=>o.patientId===pid);
+      if(st) list = list.filter(o=>o.stato===st);
+      list.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+      return list;
+    },
+
+    renderOrders(){
+      if(!document.getElementById("o_ritiro").value) document.getElementById("o_ritiro").value = U.today();
+      const list = UI.getFilteredOrders();
+      const body = document.getElementById("ordersBody");
+      body.innerHTML = list.map(o=>{
+        const p = Patients.get(o.patientId);
+        const badge = o.stato==="COMPLETO" ? "b-success" : o.stato==="PARZIALE" ? "b-warning" : o.stato==="ANNULLATO" ? "b-danger" : "b-info";
+        return `<tr>
+          <td>${o.id}</td>
+          <td>${p?`${p.cognome} ${p.nome}`:"-"}</td>
+          <td>${o.createdAt.slice(0,10)}</td>
+          <td>${o.ritiro}</td>
+          <td>${o.prodotto}</td>
+          <td>${o.qta}</td>
+          <td><span class="badge ${badge}">${o.stato}</span></td>
+          <td class="flex">
+            <select data-act="state" data-id="${o.id}">
+              ${["BOZZA","INVIATO","PARZIALE","COMPLETO","ANNULLATO"].map(s=>`<option ${s===o.stato?"selected":""}>${s}</option>`).join("")}
+            </select>
+            <button class="btn btn-warning btn-small" data-act="carico" data-id="${o.id}"><i class="fa-solid fa-box"></i></button>
+            <button class="btn btn-danger btn-small" data-act="del" data-id="${o.id}"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="8" class="muted">Nessun ordine.</td></tr>`;
+
+      body.onchange = (e)=>{
+        const sel = e.target.closest("select[data-act='state']");
+        if(!sel) return;
+        Orders.setState(sel.dataset.id, sel.value);
+      };
+      body.onclick = (e)=>{
+        const btn = e.target.closest("button");
+        if(!btn) return;
+        const id = btn.dataset.id;
+        const act = btn.dataset.act;
+        if(act==="del"){ if(confirm("Eliminare ordine?")) Orders.remove(id); }
+        if(act==="carico"){
+          const o = Orders.get(id);
+          if(!o) return;
+          Store.selectedPatientId = o.patientId;
+          UI.showTab("magazzino");
+          document.getElementById("inv_ordine").value = o.id;
+          document.getElementById("inv_paziente").value = o.patientId;
+          document.getElementById("inv_prodotto").value = o.prodotto;
+          document.getElementById("inv_codice").value = o.codice;
+          document.getElementById("inv_qta").value = o.qta;
+          toast("Precompilato carico da ordine.", "info");
+        }
+      };
+    },
+
+    renderDashboard(){
+      // KPIs
+      document.getElementById("kpiPatients").textContent = Store.state.patients.length;
+      document.getElementById("kpiPresc").textContent = Store.state.prescriptions.length;
+      document.getElementById("kpiOrders").textContent = Store.state.orders.length;
+      document.getElementById("kpiStock").textContent = Store.state.inventoryLots.filter(l=>l.qta>0).length;
+
+      const pid = Store.selectedPatientId;
+      const badge = document.getElementById("selPatientBadge");
+      if(!pid){
+        badge.textContent = "Nessun paziente selezionato";
+        badge.className = "badge b-info";
+        document.getElementById("dashPatientCard").innerHTML = `<div class="muted">Seleziona un paziente dalla barra sopra.</div>`;
+        document.getElementById("dashPrescBody").innerHTML = `<tr><td colspan="8" class="muted">Seleziona un paziente.</td></tr>`;
+        document.getElementById("dashOrdersBody").innerHTML = `<tr><td colspan="6" class="muted">Seleziona un paziente.</td></tr>`;
+        UI.renderDashAlerts();
+        return;
+      }
+      const p = Patients.get(pid);
+      badge.textContent = `${p.cognome} ${p.nome} (${p.id})`;
+      badge.className = "badge b-success";
+
+      const card = document.getElementById("dashPatientCard");
+      card.innerHTML = `
+        <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+          <div><b>Nome:</b> ${p.nome}</div>
+          <div><b>Cognome:</b> ${p.cognome}</div>
+          <div><b>CF:</b> ${p.cf}</div>
+          <div><b>Nascita:</b> ${p.nascita||"-"}</div>
+          <div><b>Telefono:</b> ${p.tel||"-"}</div>
+          <div><b>Email:</b> ${p.email||"-"}</div>
+          <div class="full"><b>Indirizzo:</b> ${U.safeText(p.indirizzo)||"-"}</div>
+          <div class="full"><b>Note:</b> ${U.safeText(p.note)||"-"}</div>
+        </div>
+        <div class="flex right-align" style="margin-top:10px">
+          <button class="btn btn-info btn-small" id="btnDashEditPatient"><i class="fa-solid fa-pen"></i> Modifica</button>
+          <button class="btn btn-primary btn-small" id="btnDashSelectPresc"><i class="fa-solid fa-file-prescription"></i> Vai a prescrizioni</button>
+          <button class="btn btn-primary btn-small" id="btnDashSelectOrders"><i class="fa-solid fa-cart-shopping"></i> Vai a ordini</button>
+        </div>`;
+      document.getElementById("btnDashEditPatient").onclick = ()=>UI.editPatient(pid);
+      document.getElementById("btnDashSelectPresc").onclick = ()=>UI.showTab("prescrizioni");
+      document.getElementById("btnDashSelectOrders").onclick = ()=>UI.showTab("ordini");
+
+      // presc table
+      const presc = Prescriptions.byPatient(pid).sort((a,b)=>new Date(b.data)-new Date(a.data));
+      const pb = document.getElementById("dashPrescBody");
+      pb.innerHTML = presc.map(r=>{
+        const badge = r.psm2==="AUTORIZZATA" ? "b-success" : r.psm2==="RESPINTA" ? "b-danger" : r.psm2==="IN_AUTORIZZAZIONE" ? "b-warning" : "b-info";
+        return `<tr>
+          <td>${r.data}</td><td>${r.tipo}</td><td>${r.prodotto}</td><td>${r.codice||"-"}</td><td>${r.qta}</td>
+          <td><span class="badge ${badge}">${r.psm2}</span></td><td>${r.scadenza||"-"}</td>
+          <td class="flex">
+            <button class="btn btn-primary btn-small" data-act="psm2" data-id="${r.id}"><i class="fa-solid fa-shield"></i></button>
+            <button class="btn btn-success btn-small" data-act="order" data-id="${r.id}"><i class="fa-solid fa-cart-shopping"></i></button>
+          </td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="8" class="muted">Nessuna prescrizione.</td></tr>`;
+      pb.onclick = (e)=>{
+        const btn = e.target.closest("button"); if(!btn) return;
+        const id = btn.dataset.id, act = btn.dataset.act;
+        if(act==="psm2"){ UI.showTab("prescrizioni"); document.getElementById("prescFilterPatient").value = pid; UI.renderPrescriptions(); }
+        if(act==="order"){
+          const pr = Prescriptions.get(id);
+          if(!pr) return;
+          UI.showTab("ordini");
+          document.getElementById("o_paziente").value = pr.patientId;
+          UI.populateOrderFromPresc();
+          document.getElementById("o_da_presc").value = pr.id;
+          document.getElementById("o_prodotto").value = pr.prodotto;
+          document.getElementById("o_codice").value = pr.codice;
+          document.getElementById("o_qta").value = pr.qta;
+        }
+      };
+
+      // orders table
+      const orders = Orders.byPatient(pid).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+      const ob = document.getElementById("dashOrdersBody");
+      ob.innerHTML = orders.map(o=>{
+        const badge = o.stato==="COMPLETO" ? "b-success" : o.stato==="PARZIALE" ? "b-warning" : o.stato==="ANNULLATO" ? "b-danger" : "b-info";
+        return `<tr>
+          <td>${o.id}</td><td>${o.createdAt.slice(0,10)}</td><td>${o.ritiro}</td><td>${o.prodotto} x${o.qta}</td>
+          <td><span class="badge ${badge}">${o.stato}</span></td>
+          <td class="flex">
+            <button class="btn btn-warning btn-small" data-act="carico" data-id="${o.id}"><i class="fa-solid fa-box"></i></button>
+            <button class="btn btn-primary btn-small" data-act="label" data-id="${o.id}"><i class="fa-solid fa-tags"></i></button>
+          </td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="6" class="muted">Nessun ordine.</td></tr>`;
+      ob.onclick = (e)=>{
+        const btn = e.target.closest("button"); if(!btn) return;
+        const id = btn.dataset.id, act = btn.dataset.act;
+        if(act==="carico"){
+          const o = Orders.get(id);
+          UI.showTab("magazzino");
+          document.getElementById("inv_ordine").value = o.id;
+          document.getElementById("inv_paziente").value = o.patientId;
+          document.getElementById("inv_prodotto").value = o.prodotto;
+          document.getElementById("inv_codice").value = o.codice;
+          document.getElementById("inv_qta").value = o.qta;
+        }
+        if(act==="label"){
+          UI.showTab("stampaPersonalizzata");
+          Labels.upsert(document.getElementById("lab_date").value);
+          const s = Labels.getSession(Store.selectedLabelSessionDate);
+          const idx = s.slots.findIndex(x=>!x.orderId);
+          if(idx>=0) Labels.setSlot(idx, id);
+          else toast("Foglio pieno (10 slot).", "warning");
+        }
+      };
+
+      UI.renderDashAlerts();
+    },
+
+    renderDashAlerts(){
+      const arr = Alerts.compute();
+      const host = document.getElementById("dashAlerts");
+      if(!arr.length){ host.innerHTML = `<div class="muted">Nessun alert.</div>`; return; }
+      host.innerHTML = arr.map(a=>{
+        const badge = a.type==="success"?"b-success":a.type==="warning"?"b-warning":a.type==="error"?"b-danger":"b-info";
+        return `<div class="card" style="margin-top:10px">
+          <div class="flex"><span class="badge ${badge}">${a.title}</span></div>
+          <ul style="margin:8px 0 0 18px">${a.items.map(i=>`<li>${i}</li>`).join("")}</ul>
+        </div>`;
+      }).join("");
+      // also show on magazzino
+      UI.renderInvAlerts();
+    },
+
+    renderInventory(){
+      // ensure defaults
+      if(!document.getElementById("inv_qta").value) document.getElementById("inv_qta").value = 1;
+      if(!document.getElementById("d_qta").value) document.getElementById("d_qta").value = 1;
+
+      const q = document.getElementById("invFilter").value.trim().toLowerCase();
+      let lots = Store.state.inventoryLots.slice();
+      if(q){
+        lots = lots.filter(l=>{
+          const p = l.assignedPatientId ? Patients.get(l.assignedPatientId) : null;
+          return (l.prodotto||"").toLowerCase().includes(q) ||
+                 (l.codice||"").toLowerCase().includes(q) ||
+                 (l.lotto||"").toLowerCase().includes(q) ||
+                 (p && (`${p.cognome} ${p.nome}`.toLowerCase().includes(q)));
+        });
+      }
+      lots.sort((a,b)=>{
+        const ad = a.scadenza ? new Date(a.scadenza) : new Date("2100-01-01");
+        const bd = b.scadenza ? new Date(b.scadenza) : new Date("2100-01-01");
+        if(ad-bd!==0) return ad-bd;
+        return new Date(b.createdAt)-new Date(a.createdAt);
+      });
+
+      const body = document.getElementById("invBody");
+      body.innerHTML = lots.map(l=>{
+        const p = l.assignedPatientId ? Patients.get(l.assignedPatientId) : null;
+        const ass = p ? `${p.cognome} ${p.nome}` : "LIBERO";
+        const days = l.scadenza ? U.daysFromToday(l.scadenza) : null;
+        const b = days===null ? "b-info" : days<0 ? "b-danger" : days<=30 ? "b-warning" : "b-success";
+        return `<tr>
+          <td>${l.tipo}</td><td>${l.prodotto}</td><td>${l.codice}</td><td>${l.lotto||"-"}</td>
+          <td>${l.scadenza ? `<span class="badge ${b}">${l.scadenza}</span>` : "-"}</td>
+          <td>${l.qta}</td>
+          <td>${ass}</td>
+          <td class="flex">
+            <select data-act="assign" data-id="${l.id}">
+              <option value="">LIBERO</option>
+              ${Store.state.patients.map(p=>`<option value="${p.id}" ${p.id===l.assignedPatientId?"selected":""}>${p.cognome} ${p.nome}</option>`).join("")}
+            </select>
+            <button class="btn btn-danger btn-small" data-act="del" data-id="${l.id}"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="8" class="muted">Nessun lotto.</td></tr>`;
+
+      body.onchange = (e)=>{
+        const sel = e.target.closest("select[data-act='assign']");
+        if(!sel) return;
+        Inventory.assignLot(sel.dataset.id, sel.value || null);
+      };
+      body.onclick = (e)=>{
+        const btn = e.target.closest("button");
+        if(!btn) return;
+        if(btn.dataset.act==="del"){
+          if(confirm("Eliminare lotto?")) Inventory.remove(btn.dataset.id);
+        }
+      };
+
+      // dispensations
+      const db = document.getElementById("dispenseBody");
+      db.innerHTML = Store.state.dispensations.slice(0, 60).map(d=>{
+        const p = Patients.get(d.patientId);
+        return `<tr>
+          <td>${d.createdAt.slice(0,10)}</td><td>${p?`${p.cognome} ${p.nome}`:"-"}</td>
+          <td>${d.prodotto}</td><td>${d.lotto||"-"}</td><td>${d.qta}</td>
+          <td><button class="btn btn-primary btn-small" data-act="reprint" data-id="${d.id}"><i class="fa-solid fa-print"></i></button></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="6" class="muted">Nessuna erogazione.</td></tr>`;
+      db.onclick = (e)=>{
+        const btn = e.target.closest("button"); if(!btn) return;
+        if(btn.dataset.act==="reprint"){
+          const d = Store.state.dispensations.find(x=>x.id===btn.dataset.id);
+          if(!d) return;
+          // ristampa semplificata (senza dettaglio lotti pick)
+          Print.page(`<h2>Ricevuta di erogazione (ristampa)</h2>
+            <p><b>ID:</b> ${d.id} • <b>Data:</b> ${d.createdAt.slice(0,10)}</p>
+            <p><b>Paziente:</b> ${(Patients.get(d.patientId)?.cognome||"")} ${(Patients.get(d.patientId)?.nome||"")} (${d.patientId})</p>
+            <p><b>Prodotto:</b> ${d.prodotto} • Codice: ${d.codice} • Lotto: ${d.lotto||"-"} • Quantità: ${d.qta}</p>
+            <p><b>Note:</b> ${U.safeText(d.note)}</p>`, "Ricevuta");
+        }
+      };
+
+      UI.renderInvAlerts();
+      UI.refreshDispenseLots();
+    },
+
+    renderInvAlerts(){
+      const arr = Alerts.compute();
+      const host = document.getElementById("invAlerts");
+      if(!arr.length){ host.innerHTML = `<div class="muted">Nessun alert.</div>`; return; }
+      host.innerHTML = arr.map(a=>{
+        const badge = a.type==="success"?"b-success":a.type==="warning"?"b-warning":a.type==="error"?"b-danger":"b-info";
+        return `<div style="margin-top:10px">
+          <div class="flex"><span class="badge ${badge}">${a.title}</span></div>
+          <ul style="margin:6px 0 0 18px">${a.items.map(i=>`<li>${i}</li>`).join("")}</ul>
+        </div>`;
+      }).join("");
+    },
+
+    renderPrint(){
+      const body = document.getElementById("printOrdersBody");
+      const list = Store.state.orders.slice().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+      body.innerHTML = list.map(o=>{
+        const p = Patients.get(o.patientId);
+        return `<tr>
+          <td><input type="checkbox" data-order="${o.id}"></td>
+          <td>${o.id}</td><td>${p?`${p.cognome} ${p.nome}`:"-"}</td><td>${o.ritiro}</td>
+          <td>${o.prodotto}</td><td>${o.qta}</td><td>${o.stato}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="7" class="muted">Nessun ordine.</td></tr>`;
+
+      document.getElementById("btnPrintOrders").onclick = ()=>{
+        const ids = Array.from(body.querySelectorAll("input[type=checkbox]:checked")).map(x=>x.dataset.order);
+        Print.orderLabels(ids);
+      };
+    },
+
+    renderLabels(){
+      // orders list
+      const ob = document.getElementById("labOrdersBody");
+      const list = Store.state.orders.slice().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0, 60);
+      ob.innerHTML = list.map(o=>{
+        const p = Patients.get(o.patientId);
+        return `<tr>
+          <td>${o.id}</td><td>${p?`${p.cognome} ${p.nome}`:"-"}</td><td>${o.prodotto}</td>
+          <td><button class="btn btn-success btn-small" data-id="${o.id}"><i class="fa-solid fa-plus"></i></button></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="4" class="muted">Nessun ordine.</td></tr>`;
+      ob.onclick = (e)=>{
+        const btn = e.target.closest("button"); if(!btn) return;
+        if(!Store.selectedLabelSessionDate){ toast("Crea/apri una sessione prima.", "warning"); return; }
+        const s = Labels.getSession(Store.selectedLabelSessionDate);
+        const idx = s.slots.findIndex(x=>!x.orderId);
+        if(idx<0){ toast("Foglio pieno (10 slot).", "warning"); return; }
+        Labels.setSlot(idx, btn.dataset.id);
+      };
+
+      // grid
+      const grid = document.getElementById("labGrid");
+      const date = Store.selectedLabelSessionDate;
+      const s = date ? Labels.getSession(date) : null;
+      const dInput = document.getElementById("lab_date");
+      if(date) dInput.value = date;
+      grid.innerHTML = Array.from({length:10}, (_,i)=>{
+        const slot = s ? s.slots[i] : null;
+        if(!slot || (!slot.orderId && !slot.text)){
+          return `<div class="card" style="border-style:dashed;min-height:120px">
+            <div class="muted"><b>Slot ${i+1}</b></div>
+            <div class="muted small">Vuoto</div>
+            <div class="flex right-align" style="margin-top:10px;gap:8px">
+              <button class="btn btn-info btn-small" data-slot="${i}" data-act="fill"><i class="fa-solid fa-wand-magic-sparkles"></i> Da ordini</button>
+              <button class="btn btn-primary btn-small" data-slot="${i}" data-act="manual"><i class="fa-solid fa-pen"></i> Manuale</button>
+            </div>
+          </div>`;
+        }
+        if(slot && slot.text && !slot.orderId){
+          return `<div class="card" style="min-height:120px">
+            <div><b>Slot ${i+1}</b> • <span class="badge b-warning">LIBERA</span></div>
+            <div style="margin-top:8px;white-space:pre-wrap">${U.escapeHtml(slot.text)}</div>
+            <div class="flex right-align" style="margin-top:10px">
+              <button class="btn btn-danger btn-small" data-slot="${i}" data-act="clear"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>`;
+        }
+        const o = Orders.get(slot.orderId);
+        const p = o ? Patients.get(o.patientId) : null;
+        return `<div class="card" style="min-height:110px">
+          <div><b>Slot ${i+1}</b> • <span class="badge b-info">${slot.orderId}</span></div>
+          <div style="margin-top:6px"><b>${p?`${p.cognome} ${p.nome}`:"-"}</b></div>
+          <div class="small muted">${o?`${o.prodotto} x${o.qta}`:"Ordine mancante"}</div>
+          <div class="flex right-align" style="margin-top:10px">
+            <button class="btn btn-danger btn-small" data-slot="${i}" data-act="clear"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>`;
+      }).join("");
+
+      grid.onclick = (e)=>{
+        const btn = e.target.closest("button"); if(!btn) return;
+        const i = Number(btn.dataset.slot);
+        const act = btn.dataset.act;
+        if(!Store.selectedLabelSessionDate){ toast("Apri una sessione.", "warning"); return; }
+        const sess = Labels.getSession(Store.selectedLabelSessionDate);
+        if(!sess) return;
+        if(act==="clear"){
+          sess.slots[i] = {orderId:null,text:null};
+          sess.updatedAt = U.nowISO();
+          Storage.save();
+          audit("LABEL_SLOT_CLEAR", `${sess.date} slot ${i+1}`);
+          UI.renderLabels();
+        }
+        if(act==="fill"){
+          // riempi con ordine più recente non ancora usato
+          const used = new Set(sess.slots.map(x=>x.orderId).filter(Boolean));
+          const cand = Store.state.orders.find(o=>!used.has(o.id));
+          if(!cand){
+            // fallback: etichetta manuale
+            const t = prompt("Nessun ordine disponibile. Inserisci testo etichetta manuale:");
+            if(t) Labels.setSlotText(i, t);
+            return;
+          }
+          Labels.setSlot(i, cand.id);
+        }
+        if(act==="manual"){
+          const t = prompt("Testo etichetta manuale:");
+          if(t) Labels.setSlotText(i, t);
+        }
+      };
+
+      // print button enabled
+      const __btnLabPrint_ctl = document.getElementById("btnLabPrint");
+
+      if(__btnLabPrint_ctl) __btnLabPrint_ctl.disabled = !s;
+      const __btnLabSave_ctl = document.getElementById("btnLabSave");
+
+      if(__btnLabSave_ctl) __btnLabSave_ctl.disabled = !s;
+      const __btnLabDelete_ctl = document.getElementById("btnLabDelete");
+
+      if(__btnLabDelete_ctl) __btnLabDelete_ctl.disabled = !s;
+      const __btnLabClear_ctl = document.getElementById("btnLabClear");
+
+      if(__btnLabClear_ctl) __btnLabClear_ctl.disabled = !s;
+    },
+
+    renderColli(){
+      const body = document.getElementById("colliBody");
+      body.innerHTML = Store.state.colli.slice().map(c=>{
+        const p = Patients.get(c.patientId);
+        return `<tr>
+          <td>${c.id}</td>
+          <td>${p?`${p.cognome} ${p.nome}`:"-"}</td>
+          <td>${c.numero}</td>
+          <td>${c.orderIds.join(", ")}</td>
+          <td>${c.createdAt.slice(0,10)}</td>
+          <td class="flex">
+            <button class="btn btn-primary btn-small" data-id="${c.id}" data-act="print"><i class="fa-solid fa-print"></i></button>
+          </td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="6" class="muted">Nessun collo.</td></tr>`;
+      body.onclick = (e)=>{
+        const btn = e.target.closest("button"); if(!btn) return;
+        if(btn.dataset.act==="print") Print.colloLabel(btn.dataset.id);
+      };
+    },
+
+    renderStatsMini(){
+      document.getElementById("sPatients").textContent = Store.state.patients.length;
+      document.getElementById("sPresc").textContent = Store.state.prescriptions.length;
+      document.getElementById("sOrders").textContent = Store.state.orders.length;
+      document.getElementById("sDisp").textContent = Store.state.dispensations.length;
+    },
+
+    renderStats(){
+      UI.renderStatsMini();
+
+      // chart orders by state
+      const byState = {};
+      for(const o of Store.state.orders) byState[o.stato] = (byState[o.stato]||0)+1;
+      const labels = Object.keys(byState);
+      const values = labels.map(k=>byState[k]);
+
+      if(UI.chartOrders) UI.chartOrders.destroy();
+      UI.chartOrders = new Chart(document.getElementById("chartOrders"), {
+        type: "doughnut",
+        data: { labels, datasets: [{ data: values }] },
+        options: { plugins: { legend: { position: "bottom" } } }
+      });
+
+      // dispensations last 6 months
+      const buckets = [];
+      const now = new Date();
+      for(let i=5;i>=0;i--){
+        const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+        const key = d.toISOString().slice(0,7);
+        buckets.push({key, count:0});
+      }
+      for(const d of Store.state.dispensations){
+        const key = d.createdAt.slice(0,7);
+        const b = buckets.find(x=>x.key===key);
+        if(b) b.count += d.qta;
+      }
+      if(UI.chartDisp) UI.chartDisp.destroy();
+      UI.chartDisp = new Chart(document.getElementById("chartDisp"), {
+        type:"line",
+        data:{ labels: buckets.map(b=>b.key), datasets:[{ label:"Quantità erogata", data: buckets.map(b=>b.count) }]},
+        options:{ plugins:{ legend:{ position:"bottom" } }, scales:{ y:{ beginAtZero:true } } }
+      });
+    },
+
+    renderDbStatus(){
+      const s = Store.state;
+      const size = new Blob([JSON.stringify(s)]).size;
+      document.getElementById("dbStatus").innerHTML = `
+        <div><b>Schema:</b> v${s.schemaVersion}</div>
+        <div><b>Ultimo salvataggio:</b> ${s.meta.lastSavedAt}</div>
+        <div><b>Dimensione dati:</b> ${(size/1024).toFixed(1)} KB</div>
+        <div class="muted small">Chiave LocalStorage: ${STORAGE_KEY}</div>
+      `;
+    },
+
+    renderAudit(){
+      const body = document.getElementById("auditBody");
+      body.innerHTML = Store.state.auditLog.slice(0,50).map(a=>{
+        return `<tr><td>${a.at.replace("T"," ").slice(0,19)}</td><td>${a.action}</td><td>${U.safeText(a.detail)}</td></tr>`;
+      }).join("") || `<tr><td colspan="3" class="muted">Nessun evento.</td></tr>`;
+    }
+  };
+
+  /** ---------------------- Bootstrap ---------------------- */
+  function init(){
+    Store.init();
+    window.ASFO = window.ASFO || {}; window.ASFO.Store = Store; window.ASFO.toast = toast; window.ASFO.U = U; window.ASFO.Storage = Storage;
+    UI.init();
+    SearchableSelect.enhanceAll(document);
+  }
+
+  return { init };
+})();
+
+
+
+
+/* ===== Bridge Stampa Personalizzata (dal backup) ===== */
+function syncLegacyData(){
+  try{
+    const st = window.ASFO?.Store?.state;
+    window.ordini = st?.orders || [];
+    window.pazientiAnagrafica = st?.patients || [];
+  }catch(e){ window.ordini = window.ordini || []; window.pazientiAnagrafica = window.pazientiAnagrafica || []; }
+}
+function showToast(msg, type="info"){ 
+  if(window.ASFO?.toast){ 
+    const map = {success:"success", error:"error", warning:"warning", warn:"warning", info:"info"};
+    window.ASFO.toast(msg, map[type]||"info");
+  } else {
+    // fallback minimal
+    console.log(type.toUpperCase()+":", msg);
+    alert(msg);
+  }
+}
+function formatDate(iso){
+  if(!iso) return "";
+  try{
+    const d = new Date(iso);
+    if(isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString("it-IT");
+  }catch(e){ return iso; }
+}
+
+function popolaListaOrdiniDrag() {
+    syncLegacyData();
+    const container = document.getElementById('listaOrdiniDrag');
+    if (!container) return;
+    container.innerHTML = '';
+
+    ordini.forEach(ord => {
+        const paziente = pazientiAnagrafica.find(p => p.id === ord.pazienteId);
+        if (!paziente) return;
+
+        const div = document.createElement('div');
+        div.style.cssText = `
+            padding: 12px;
+            margin-bottom: 10px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: move;
+            transition: all 0.3s;
+        `;
+        div.draggable = true;
+        div.dataset.ordineId = ord.id;
+        div.innerHTML = `
+            <div style="font-weight: bold; color: #667eea;">${paziente.cognome} ${paziente.nome}</div>
+            <div style="font-size: 12px; color: #6c757d; margin-top: 4px;">Ritiro: ${formatDate(ord.dataRitiro)}</div>
+            <div style="font-size: 11px; color: #6c757d;">${ord.farmaci ? ord.farmaci.length : 0} prodotti</div>
+        `;
+
+        div.addEventListener('dragstart', (e) => {
+            e.dataTransfer.setData('ordineId', ord.id);
+            div.style.opacity = '0.4';
+        });
+        
+        div.addEventListener('dragend', () => {
+            div.style.opacity = '1';
+        });
+        
+        div.addEventListener('mouseenter', () => {
+            div.style.borderColor = '#667eea';
+            div.style.transform = 'translateX(5px)';
+        });
+        
+        div.addEventListener('mouseleave', () => {
+            div.style.borderColor = '#e0e0e0';
+            div.style.transform = 'translateX(0)';
+        });
+
+        container.appendChild(div);
+    });
+}
+
+function inizializzaGrigliaEtichette() {
+    const container = document.getElementById('grigliaEtichette');
+    if (!container) return;
+    container.innerHTML = '';
+
+    for (let i = 0; i < 10; i++) {
+        const cell = document.createElement('div');
+        cell.style.cssText = `
+            width: 100%;
+            aspect-ratio: 105 / 57;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 10px;
+            background: white;
+            position: relative;
+            min-height: 150px;
+            transition: all 0.3s;
+        `;
+        cell.dataset.cellIndex = i;
+
+        const numero = document.createElement('div');
+        numero.style.cssText = `
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: #667eea;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 10;
+        `;
+        numero.textContent = i + 1;
+        cell.appendChild(numero);
+        
+        const toolbar = document.createElement('div');
+        toolbar.className = 'toolbar-etichetta';
+        toolbar.id = `toolbar-${i}`;
+        toolbar.innerHTML = `
+            <button class="toolbar-btn" onclick="applicaFormattazioneModerna(${i}, 'bold')" title="Grassetto">
+                <i class="fas fa-bold"></i>
+            </button>
+            <button class="toolbar-btn" onclick="applicaFormattazioneModerna(${i}, 'italic')" title="Corsivo">
+                <i class="fas fa-italic"></i>
+            </button>
+            <button class="toolbar-btn" onclick="applicaFormattazioneModerna(${i}, 'underline')" title="Sottolineato">
+                <i class="fas fa-underline"></i>
+            </button>
+            <button class="toolbar-btn" onclick="applicaAllineamento(${i}, 'left')" title="Allinea sinistra">
+                <i class="fas fa-align-left"></i>
+            </button>
+            <button class="toolbar-btn" onclick="applicaAllineamento(${i}, 'center')" title="Allinea centro">
+                <i class="fas fa-align-center"></i>
+            </button>
+            <button class="toolbar-btn" onclick="applicaAllineamento(${i}, 'right')" title="Allinea destra">
+                <i class="fas fa-align-right"></i>
+            </button>
+            <button class="toolbar-btn" onclick="applicaDimensioneFont(${i}, '10px')" title="Piccolo">
+                <i class="fas fa-font" style="font-size: 10px;"></i>
+            </button>
+            <button class="toolbar-btn" onclick="applicaDimensioneFont(${i}, '12px')" title="Medio">
+                <i class="fas fa-font" style="font-size: 12px;"></i>
+            </button>
+            <button class="toolbar-btn" onclick="applicaDimensioneFont(${i}, '14px')" title="Grande">
+                <i class="fas fa-font" style="font-size: 14px;"></i>
+            </button>
+            <button class="toolbar-btn" onclick="applicaDimensioneFont(${i}, '16px')" title="Più grande">
+                <i class="fas fa-font" style="font-size: 16px;"></i>
+            </button>
+        `;
+        cell.appendChild(toolbar);
+
+        const content = document.createElement('div');
+        content.contentEditable = true;
+        content.id = `cell-content-${i}`;
+        content.style.cssText = `
+            width: 100%;
+            height: 100%;
+            padding-top: 30px;
+            padding-right: 30px;
+            outline: none;
+            font-size: 11px;
+            font-family: Arial, sans-serif;
+            overflow: auto;
+            cursor: text;
+        `;
+        content.innerHTML = grigliaEtichette[i] || '';
+        
+        content.addEventListener('input', () => {
+            grigliaEtichette[i] = content.innerHTML;
+        });
+        
+        content.addEventListener('focus', () => {
+            cell.style.borderColor = '#667eea';
+            cell.style.background = '#f8f9ff';
+            toolbar.classList.add('active');
+        });
+        
+        content.addEventListener('blur', () => {
+            setTimeout(() => {
+                if (!toolbar.contains(document.activeElement)) {
+                    cell.style.borderColor = '#ccc';
+                    cell.style.background = 'white';
+                    toolbar.classList.remove('active');
+                }
+            }, 100);
+        });
+
+        cell.appendChild(content);
+
+        cell.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            cell.style.background = '#e7f3ff';
+            cell.style.borderColor = '#667eea';
+            cell.style.borderStyle = 'solid';
+        });
+
+        cell.addEventListener('dragleave', () => {
+            cell.style.background = 'white';
+            cell.style.borderColor = '#ccc';
+            cell.style.borderStyle = 'dashed';
+        });
+
+        cell.addEventListener('drop', (e) => {
+            e.preventDefault();
+            syncLegacyData();
+            cell.style.background = 'white';
+            cell.style.borderColor = '#ccc';
+            cell.style.borderStyle = 'dashed';
+
+            const ordineId = parseInt(e.dataTransfer.getData('ordineId'));
+            const ordine = ordini.find(o => o.id === ordineId);
+            const paziente = pazientiAnagrafica.find(p => p.id === ordine.pazienteId);
+
+            if (ordine && paziente) {
+                let farmaciHTML = '';
+                if (ordine.farmaci && ordine.farmaci.length > 0) {
+                    farmaciHTML = '<div style="font-weight: bold; font-size: 10px; margin-top: 8px;">Farmaci & Materiali:</div>';
+                    ordine.farmaci.forEach((f, idx) => {
+                        farmaciHTML += `<div style="font-size: 10px; margin: 2px 0;">${idx + 1}. ${f.nome}</div>`;
+                    });
+                }
+
+                content.innerHTML = `
+                    <div style="font-weight: bold; font-size: 14px; margin-bottom: 5px;">${paziente.nome} ${paziente.cognome}</div>
+                    <div style="font-size: 11px; margin-bottom: 8px;">Ord: ${formatDate(ordine.dataCreazione)} | Rit: ${formatDate(ordine.dataRitiro)}</div>
+                    ${farmaciHTML}
+                    <div style="font-weight: bold; font-size: 11px; margin-top: 8px;">Scad. presc.: ${formatDate(ordine.scadenzaPrescrizione)}</div>
+                    <div style="border-top: 1px solid #bbb; margin-top: 10px; padding-top: 5px; height: 16px;"></div>
+                `;
+                grigliaEtichette[i] = content.innerHTML;
+            }
+        });
+
+        container.appendChild(cell);
+    }
+}
+
+// Funzioni formattazione moderne (sostituzione execCommand deprecato)
+function applicaFormattazioneModerna(cellIndex, stile) {
+    const content = document.getElementById(`cell-content-${cellIndex}`);
+    if (!content) return;
+    
+    const selection = window.getSelection();
+    if (!selection.rangeCount) {
+		content.focus();
+		return;
+	}
+    
+    const range = selection.getRangeAt(0);
+    const selectedText = range.toString();
+    
+    if (!selectedText) {
+        content.focus();
+        return;
+    }
+    
+    let wrapper;
+    if (stile === 'bold') {
+        wrapper = document.createElement('strong');
+    } else if (stile === 'italic') {
+        wrapper = document.createElement('em');
+    } else if (stile === 'underline') {
+        wrapper = document.createElement('u');
+    }
+    
+	if(wrapper){
+		range.deleteContents();
+		wrapper.textContent = selectedText;
+		range.insertNode(wrapper);
+		
+		grigliaEtichette[cellIndex] = content.innerHTML;
+	}
+    content.focus();
+}
+
+function applicaAllineamento(cellIndex, allineamento) {
+    const content = document.getElementById(`cell-content-${cellIndex}`);
+    if (!content) return;
+    
+    content.style.textAlign = allineamento;
+    grigliaEtichette[cellIndex] = content.innerHTML; // Il salvataggio di stili inline nell'HTML non è ideale
+    content.focus();
+}
+
+function applicaDimensioneFont(cellIndex, dimensione) {
+    const content = document.getElementById(`cell-content-${cellIndex}`);
+    if (!content) return;
+    
+    const selection = window.getSelection();
+    if (!selection.rangeCount) {
+        content.style.fontSize = dimensione;
+        return;
+    }
+    
+    const range = selection.getRangeAt(0);
+    const selectedText = range.toString();
+    
+    if (selectedText) {
+        const span = document.createElement('span');
+        span.style.fontSize = dimensione;
+        span.textContent = selectedText;
+        range.deleteContents();
+        range.insertNode(span);
+    } else {
+        content.style.fontSize = dimensione;
+    }
+    
+    grigliaEtichette[cellIndex] = content.innerHTML;
+    content.focus();
+}
+
+
+// ========== SISTEMA ETICHETTE AVANZATO CON SALVATAGGIO PER DATA ==========
+
+// Variabili globali per il nuovo sistema
+let sessioniEtichette = {}; // {data: {fogli: [{griglia: [10 celle]}, ...], foglioCorrente: 0}}
+
+// --- SYNC con Store principale (asfo_sistema_completo_v4) ---
+// Mappa: Store.state.labelSessions[] <-> sessioniEtichette{}
+function syncEtichetteFromMainStore(){
+    const st = window.ASFO?.Store?.state;
+    if(!st || !Array.isArray(st.labelSessions)) return;
+    const obj = {};
+    st.labelSessions.forEach(s=>{
+        if(!s || !s.date) return;
+        // Nuovo formato (supporto multi-foglio)
+        if (Array.isArray(s.fogli)) {
+            obj[s.date] = { fogli: s.fogli, foglioCorrente: Number(s.foglioCorrente||0) };
+            return;
+        }
+        // Formato legacy (10 slot)
+        if (Array.isArray(s.slots)) {
+            const griglia = s.slots.slice(0,10).map(x=>{
+                if(!x) return null;
+                if (typeof x === "string") return x;
+                if (x.text) return x.text;
+                if (x.orderId) return `Ordine: ${x.orderId}`;
+                return null;
+            });
+            obj[s.date] = { fogli: [ { griglia } ], foglioCorrente: 0 };
+        }
+    });
+    sessioniEtichette = obj;
+}
+
+function syncEtichetteToMainStore(){
+    const st = window.ASFO?.Store?.state;
+    const save = window.ASFO?.Storage?.save;
+    if(!st || !Array.isArray(st.labelSessions) || typeof save !== "function") return;
+
+    const next = [];
+    const dates = Object.keys(sessioniEtichette||{}).sort();
+    dates.forEach(date=>{
+        const sess = sessioniEtichette[date];
+        const fogli = Array.isArray(sess?.fogli) ? sess.fogli : [ { griglia: Array(10).fill(null) } ];
+        const foglioCorrente = Number(sess?.foglioCorrente||0);
+        // compat: slot 0..9 derivati dal foglio 0
+        const g0 = (fogli[0] && Array.isArray(fogli[0].griglia)) ? fogli[0].griglia : Array(10).fill(null);
+        const slots = g0.slice(0,10).map(v=>({
+            orderId: null,
+            text: (v===null || v===undefined) ? null : String(v)
+        }));
+        next.push({ date, fogli, foglioCorrente, slots, updatedAt: new Date().toISOString() });
+    });
+
+    st.labelSessions = next;
+    save();
+}
+
+let dataSessioneCorrente = null;
+let foglioCorrente = 0;
+
+// INIZIALIZZAZIONE SISTEMA ETICHETTE
+function inizializzaSessioniEtichette() {
+    // 1) prova a caricare dal Store principale (backup unificato)
+    syncEtichetteFromMainStore();
+
+    // 2) fallback: vecchia chiave dedicata (solo se Store è vuoto)
+    const datiSalvati = (!Object.keys(sessioniEtichette||{}).length) ? localStorage.getItem('asfo_sessioni_etichette') : null;
+    if (datiSalvati) {
+        try {
+            sessioniEtichette = JSON.parse(datiSalvati);
+        } catch (e) {
+            console.error('Errore caricamento sessioni etichette:', e);
+            sessioniEtichette = {};
+        }
+    }
+    
+    // se siamo arrivati qui da fallback, importiamo nel Store principale
+    syncEtichetteToMainStore();
+
+    aggiornaSelectDateEtichette();
+	
+	// Seleziona la data di oggi se non c'è una sessione
+	const select = document.getElementById('selectDataEtichette');
+	if (select && !select.value) {
+		document.getElementById('messaggioNessunaSessione').style.display = 'block';
+		document.getElementById('contenutoSessioneEtichette').style.display = 'none';
+	}
+}
+
+// AGGIORNA SELECT DATE
+function aggiornaSelectDateEtichette() {
+    const select = document.getElementById('selectDataEtichette');
+    if (!select) return;
+    
+    const currentVal = select.value;
+    select.innerHTML = '<option value="">-- Seleziona o crea data --</option>';
+    
+    const date = Object.keys(sessioniEtichette).sort().reverse();
+    date.forEach(data => {
+        const option = document.createElement('option');
+        option.value = data;
+        option.textContent = formatDate(data);
+        select.appendChild(option);
+    });
+	select.value = currentVal;
+}
+
+// CREA NUOVA SESSIONE
+function creaNuovaSessione() {
+    const inputData = document.getElementById('nuovaDataEtichette');
+    const data = inputData.value;
+    
+    if (!data) {
+        showToast('⚠️ Seleziona una data per la nuova sessione', 'warning');
+        return;
+    }
+    
+    if (sessioniEtichette[data]) {
+        if (!confirm('Esiste già una sessione per questa data. Vuoi aprirla?')) {
+            return;
+        }
+    } else {
+        sessioniEtichette[data] = {
+            fogli: [{ griglia: Array(10).fill(null) }],
+            foglioCorrente: 0
+        };
+        salvaSessioniEtichette();
+		aggiornaSelectDateEtichette();
+    }
+    
+    document.getElementById('selectDataEtichette').value = data;
+    caricaEtichettePerData();
+    inputData.value = '';
+    
+    showToast('✅ Sessione creata/aperta con successo', 'success');
+}
+
+// CARICA ETICHETTE PER DATA
+function caricaEtichettePerData() {
+    const select = document.getElementById('selectDataEtichette');
+    const data = select.value;
+    
+    if (!data) {
+        document.getElementById('contenutoSessioneEtichette').style.display = 'none';
+        document.getElementById('messaggioNessunaSessione').style.display = 'block';
+        dataSessioneCorrente = null;
+        return;
+    }
+    
+    dataSessioneCorrente = data;
+    foglioCorrente = sessioniEtichette[data].foglioCorrente || 0;
+    
+    document.getElementById('contenutoSessioneEtichette').style.display = 'block';
+    document.getElementById('messaggioNessunaSessione').style.display = 'none';
+    
+    aggiornaNavigazioneFogli();
+    popolaListaOrdiniDrag();
+    caricaFoglioCorrente();
+}
+
+// AGGIORNA NAVIGAZIONE FOGLI
+function aggiornaNavigazioneFogli() {
+    if (!dataSessioneCorrente || !sessioniEtichette[dataSessioneCorrente]) return;
+    
+    const sessione = sessioniEtichette[dataSessioneCorrente];
+    const totaleFogli = sessione.fogli.length;
+    const numeroFoglio = foglioCorrente + 1;
+    
+    document.getElementById('numeroFoglioCorrente').textContent = numeroFoglio;
+    document.getElementById('numeroFogliTotali').textContent = totaleFogli;
+    document.getElementById('titoloNumeroFoglio').textContent = numeroFoglio;
+    
+    const inizioEtichette = (foglioCorrente * 10) + 1;
+    const fineEtichette = inizioEtichette + 9;
+    document.getElementById('etichetteRangeCorrente').textContent = `${inizioEtichette}-${fineEtichette}`;
+    
+    document.getElementById('btnFoglioPrecedente').disabled = foglioCorrente <= 0;
+    document.getElementById('btnFoglioSuccessivo').disabled = foglioCorrente >= totaleFogli - 1;
+}
+
+// CARICA FOGLIO CORRENTE
+function caricaFoglioCorrente() {
+    if (!dataSessioneCorrente || !sessioniEtichette[dataSessioneCorrente]) return;
+    
+    const sessione = sessioniEtichette[dataSessioneCorrente];
+    const foglioCorrente_data = sessione.fogli[foglioCorrente];
+    
+    if (!foglioCorrente_data) return;
+    
+    grigliaEtichette = [...foglioCorrente_data.griglia];
+    
+    inizializzaGrigliaEtichette();
+    
+    grigliaEtichette.forEach((contenuto, index) => {
+        const cellContent = document.getElementById(`cell-content-${index}`);
+        if (cellContent && contenuto) {
+            cellContent.innerHTML = contenuto;
+        }
+    });
+}
+
+// CAMBIA FOGLIO
+function cambiaFoglio(direzione) {
+    if (!dataSessioneCorrente || !sessioniEtichette[dataSessioneCorrente]) return;
+    
+    salvaFoglioCorrente();
+    
+    const sessione = sessioniEtichette[dataSessioneCorrente];
+    const nuovoIndice = foglioCorrente + direzione;
+    
+    if (nuovoIndice >= 0 && nuovoIndice < sessione.fogli.length) {
+        foglioCorrente = nuovoIndice;
+        sessione.foglioCorrente = foglioCorrente;
+        
+        aggiornaNavigazioneFogli();
+        caricaFoglioCorrente();
+        salvaSessioniEtichette();
+    }
+}
+
+// AGGIUNGI FOGLIO
+function aggiungiFoglio() {
+    if (!dataSessioneCorrente || !sessioniEtichette[dataSessioneCorrente]) return;
+    
+    salvaFoglioCorrente();
+    
+    const sessione = sessioniEtichette[dataSessioneCorrente];
+    
+    sessione.fogli.push({ griglia: Array(10).fill(null) });
+    
+    foglioCorrente = sessione.fogli.length - 1;
+    sessione.foglioCorrente = foglioCorrente;
+    
+    aggiornaNavigazioneFogli();
+    caricaFoglioCorrente();
+    salvaSessioniEtichette();
+    
+    showToast('📄 Nuovo foglio aggiunto', 'success');
+}
+
+// SALVA FOGLIO CORRENTE
+function salvaFoglioCorrente() {
+    if (!dataSessioneCorrente || !sessioniEtichette[dataSessioneCorrente]) return;
+    
+    const sessione = sessioniEtichette[dataSessioneCorrente];
+    if (!sessione.fogli[foglioCorrente]) return;
+    
+    sessione.fogli[foglioCorrente].griglia = [...grigliaEtichette];
+}
+
+// SVUOTA FOGLIO CORRENTE
+function svuotaFoglioCorrente() {
+    if (!confirm('Vuoi svuotare tutto il foglio corrente?')) return;
+    
+    grigliaEtichette = Array(10).fill(null);
+    
+    for (let i = 0; i < 10; i++) {
+        const el = document.getElementById(`cell-content-${i}`);
+        if (el) el.innerHTML = '';
+    }
+    
+    salvaFoglioCorrente();
+    salvaSessioniEtichette();
+    showToast('🗑️ Foglio svuotato!', 'info');
+}
+
+// ELIMINA FOGLIO CORRENTE
+function eliminaFoglioCorrente() {
+    if (!dataSessioneCorrente || !sessioniEtichette[dataSessioneCorrente]) return;
+    
+    const sessione = sessioniEtichette[dataSessioneCorrente];
+    
+    if (sessione.fogli.length <= 1) {
+        showToast('⚠️ Non puoi eliminare l\'ultimo foglio', 'warning');
+        return;
+    }
+    
+    if (!confirm('Sei sicuro di voler eliminare questo foglio?')) return;
+    
+    sessione.fogli.splice(foglioCorrente, 1);
+    
+    if (foglioCorrente >= sessione.fogli.length) {
+        foglioCorrente = sessione.fogli.length - 1;
+    }
+    sessione.foglioCorrente = foglioCorrente;
+    
+    aggiornaNavigazioneFogli();
+    caricaFoglioCorrente();
+    salvaSessioniEtichette();
+    
+    showToast('🗑️ Foglio eliminato', 'info');
+}
+
+// ELIMINA SESSIONE
+function eliminaSessione() {
+    const data = document.getElementById('selectDataEtichette').value;
+    
+    if (!data) {
+        showToast('⚠️ Seleziona una sessione da eliminare', 'warning');
+        return;
+    }
+    
+    if (!confirm(`Sei sicuro di voler eliminare la sessione del ${formatDate(data)}?`)) return;
+    
+    delete sessioniEtichette[data];
+    
+    document.getElementById('selectDataEtichette').value = '';
+    document.getElementById('contenutoSessioneEtichette').style.display = 'none';
+    document.getElementById('messaggioNessunaSessione').style.display = 'block';
+    dataSessioneCorrente = null;
+    
+    // se siamo arrivati qui da fallback, importiamo nel Store principale
+    syncEtichetteToMainStore();
+
+    aggiornaSelectDateEtichette();
+    salvaSessioniEtichette();
+    showToast('🗑️ Sessione eliminata', 'info');
+}
+
+// SALVA SESSIONE ETICHETTE
+function salvaSessioneEtichette() {
+    if (!dataSessioneCorrente) {
+        showToast('⚠️ Nessuna sessione da salvare', 'warning');
+        return;
+    }
+    
+    salvaFoglioCorrente();
+    salvaSessioniEtichette();
+    showToast('💾 Sessione salvata con successo', 'success');
+}
+
+// SALVA IN LOCALSTORAGE
+function salvaSessioniEtichette() {
+    try {
+        // compat: mantieni anche la vecchia chiave
+        localStorage.setItem('asfo_sessioni_etichette', JSON.stringify(sessioniEtichette));
+        // principale: salva dentro il backup unificato dell'app
+        syncEtichetteToMainStore();
+    } catch (e) {
+        console.error('Errore salvataggio sessioni:', e);
+        showToast('❌ Errore nel salvataggio', 'error');
+    }
+}
+
+// STAMPA FOGLIO CORRENTE
+function stampaFoglioCorrente() {
+    if (!dataSessioneCorrente) {
+        showToast('⚠️ Nessuna sessione selezionata', 'warning');
+        return;
+    }
+    
+    salvaFoglioCorrente();
+    
+    const celleOccupate = grigliaEtichette.filter(c => c !== null && c !== '');
+    
+    if (celleOccupate.length === 0) {
+        showToast('⚠️ Il foglio corrente è vuoto!', 'warning');
+        return;
+    }
+    
+    stampaFoglio(grigliaEtichette, foglioCorrente + 1);
+}
+
+// STAMPA TUTTA LA SESSIONE
+function stampaTuttaSessione() {
+    if (!dataSessioneCorrente || !sessioniEtichette[dataSessioneCorrente]) {
+        showToast('⚠️ Nessuna sessione selezionata', 'warning');
+        return;
+    }
+    
+    salvaFoglioCorrente();
+    
+    const sessione = sessioniEtichette[dataSessioneCorrente];
+    let contenutoStampa = '';
+    let foglioNum = 1;
+    
+    sessione.fogli.forEach(foglio => {
+        const celleOccupate = foglio.griglia.filter(c => c !== null && c !== '');
+        if (celleOccupate.length > 0) {
+            contenutoStampa += generaHTMLFoglio(foglio.griglia, foglioNum);
+            foglioNum++;
+        }
+    });
+    
+    if (contenutoStampa === '') {
+        showToast('⚠️ Nessun foglio ha etichette da stampare', 'warning');
+        return;
+    }
+    
+    const printWindow = window.open('', '', 'width=900,height=700');
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>Sessione Etichette - ${formatDate(dataSessioneCorrente)}</title>
+            <style>
+                @page { size: A4 portrait; margin: 6mm 0 6mm 0; }
+                body { margin: 0; padding: 0; font-family: Arial, sans-serif; }
+                .foglio-page { page-break-after: always; }
+                .foglio-page:last-child { page-break-after: avoid; }
+                .container { display: flex; flex-wrap: wrap; width: 210mm; }
+                .etichetta {
+                    width: 105mm; height: 57mm; padding: 5mm;
+                    border: 1px dashed #ccc; box-sizing: border-box;
+                    overflow: hidden; font-size: 10px; font-family: Arial, sans-serif;
+                }
+                 @media print { .etichetta { border: none; } }
+            </style>
+        </head>
+        <body>${contenutoStampa}</body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+    
+    showToast(`✅ Stampa avviata per ${foglioNum-1} fogli`, 'success');
+}
+
+// GENERA HTML SINGOLO FOGLIO
+function generaHTMLFoglio(griglia, numeroFoglio) {
+    let htmlFoglio = `<div class="foglio-page"><div class="container">`;
+    
+    griglia.forEach(contenuto => {
+        htmlFoglio += `<div class="etichetta">${contenuto || ''}</div>`;
+    });
+    
+    htmlFoglio += `</div></div>`;
+    return htmlFoglio;
+}
+
+// STAMPA SINGOLO FOGLIO
+function stampaFoglio(griglia, numeroFoglio) {
+    const htmlFoglio = generaHTMLFoglio(griglia, numeroFoglio);
+    
+    const printWindow = window.open('', '', 'width=900,height=700');
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>Foglio Etichette ${numeroFoglio}</title>
+            <style>
+                @page { size: A4 portrait; margin: 6mm 0 6mm 0; }
+                body { margin: 0; padding: 0; font-family: Arial, sans-serif; }
+                .container { display: flex; flex-wrap: wrap; width: 210mm; }
+                .etichetta {
+                    width: 105mm; height: 57mm; padding: 5mm;
+                    border: 1px dashed #ccc; box-sizing: border-box;
+                    overflow: hidden; font-size: 10px; font-family: Arial, sans-serif;
+                }
+                 @media print { .etichetta { border: none; } }
+            </style>
+        </head>
+        <body>${htmlFoglio}</body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+    
+    const celleOccupate = griglia.filter(c => c !== null && c !== '').length;
+    showToast(`✅ Stampa foglio ${numeroFoglio} con ${celleOccupate} etichette`, 'success');
+}
+// ========== 
+/* ===== Fine Bridge Stampa Personalizzata ===== */
+
+
+document.addEventListener("DOMContentLoaded", App.init);
+</script>
+</body>
+</html>
