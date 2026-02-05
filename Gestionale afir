@@ -153,6 +153,7 @@ body.dark-theme .ss-item:hover, body.dark-theme .ss-item.active{
   <div class="subtitle">Assistenza Farmaceutica Integrativa Regionale - SACILE</div>
   <div class="subtitle">Sacile - Distretto del Livenza</div>
   <div class="subtitle">Tel: 0434 736226 | Fax: 0434 736444 | Email: afir.sacile@asfo.sanita.fvg.it</div>
+  <div class="subtitle" style="margin-top:8px;font-size:16px;opacity:.95"><span role="img" aria-label="saluto">👋</span> Ciao! Benvenuto nel sistema gestionale AFIR</div>
   </div>
   </div>
 <div class="topbar">
